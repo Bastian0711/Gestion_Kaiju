@@ -87,6 +87,21 @@ class UsuariosRemotosViewModel(private val repositorio: UsuariosRemotosRepositor
             }
         }
     }
+    /**
+     * Recarga la lista sin mostrar la barra de carga. La pantalla la llama cada 5 segundos,
+     * así un usuario creado en otro celular aparece solo. No hace nada si hay algo en curso
+     * o si el formulario está abierto (para no molestar mientras se escribe).
+     */
+    fun recargarEnSegundoPlano() {
+        val s = _estado.value
+        if (!s.conectado || s.cargando || s.formulario != null) return
+        viewModelScope.launch {
+            when (val r = repositorio.listar()) {
+                is ResultadoRemoto.Ok -> _estado.update { it.copy(usuarios = r.datos) }
+                is ResultadoRemoto.Error -> mostrarError(r.mensaje)
+            }
+        }
+    }
 
     fun nuevo() = _estado.update { it.copy(formulario = FormularioUsuario(), mensaje = null) }
 

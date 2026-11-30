@@ -33,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.example.appkaiju.stock.data.model.UsuarioRemoto
 import com.example.appkaiju.stock.data.remote.RetrofitInstance
 import com.example.appkaiju.stock.ui.components.CampoFormulario
@@ -51,6 +53,16 @@ import com.example.appkaiju.stock.viewmodel.UsuariosRemotosViewModel
 @Composable
 fun UsuariosRemotosScreen(viewModel: UsuariosRemotosViewModel, onBack: () -> Unit) {
     val estado by viewModel.estado.collectAsState()
+
+    // Mientras la pantalla está abierta y conectada, revisa el servidor cada 5 segundos.
+    // Se detiene sola al salir de la pantalla o al desconectarse.
+    LaunchedEffect(estado.conectado) {
+        if (!estado.conectado) return@LaunchedEffect
+        while (true) {
+            delay(5_000)
+            viewModel.recargarEnSegundoPlano()
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -114,6 +126,10 @@ fun UsuariosRemotosScreen(viewModel: UsuariosRemotosViewModel, onBack: () -> Uni
                 OutlinedButton(onClick = viewModel::cargar) { Text("Actualizar") }
                 TextButton(onClick = viewModel::desconectar) { Text("Desconectar") }
             }
+            Text(
+                "La lista se actualiza sola cada 5 segundos",
+                style = MaterialTheme.typography.bodySmall
+            )
             if (estado.cargando) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
             }
