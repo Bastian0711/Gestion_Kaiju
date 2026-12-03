@@ -12,7 +12,9 @@ data class Usuario(
     val correo: String,
     val passwordHash: String,
     val rol: Rol,
-    val activo: Boolean = true
+    val activo: Boolean = true,
+    // true = la cuenta viene del microservicio (es una copia local para poder entrar sin internet)
+    val origenRemoto: Boolean = false
 )
 
 @Entity(tableName = "categorias", indices = [Index(value = ["nombre"], unique = true)])

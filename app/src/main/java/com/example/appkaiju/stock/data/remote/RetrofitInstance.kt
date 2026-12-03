@@ -13,7 +13,8 @@ object RetrofitInstance {
 
     private val cliente: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
+            // Si el servidor está apagado, se rinde a los 4 s (antes 10) y el login revisa Room
+            .connectTimeout(4, TimeUnit.SECONDS)
             .readTimeout(10, TimeUnit.SECONDS)
             .addInterceptor(
                 // Muestra en Logcat cada petición y su código de respuesta

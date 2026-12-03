@@ -15,7 +15,13 @@ class AppContainer(context: Context) {
     private val db = AppDatabase.getInstance(context)
 
     private val transacciones = RoomEjecutorTransaccion(db)
-    val usuarioRepository = UsuarioRepository(db.usuarioDao())
+
+    // Microservicio de usuarios.
+    // Va antes que usuarioRepository porque el login principal lo necesita.
+    val usuariosRemotosRepository = UsuariosRemotosRepository(RetrofitInstance.usuariosApi)
+
+    // El login principal consulta primero el microservicio y después Room
+    val usuarioRepository = UsuarioRepository(db.usuarioDao(), usuariosRemotosRepository)
     val productoRepository = ProductoRepository(db.productoDao(), db.categoriaDao())
     val inventarioRepository = InventarioRepository(
         productoDao = db.productoDao(),
@@ -33,7 +39,5 @@ class AppContainer(context: Context) {
     // API externa (Retrofit)
     val indicadoresRepository = IndicadoresRepository(RetrofitInstance.indicadoresApi)
 
-    // Microservicio de usuarios
-    val usuariosRemotosRepository = UsuariosRemotosRepository(RetrofitInstance.usuariosApi)
     val alertasStock = MutableSharedFlow<Producto>(extraBufferCapacity = 16)
 }

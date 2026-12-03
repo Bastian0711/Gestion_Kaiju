@@ -40,6 +40,22 @@ class UsuariosRemotosRepository(private val api: UsuariosApi) {
         return ResultadoRemoto.Ok(usuario)
     }
 
+    /**
+     * Login del inicio de la app: acepta cualquier rol (admin, vendedor, contratista, cliente).
+     * Si es admin, guarda el token para que la pantalla "Usuarios (microservicio)" ya quede conectada.
+     */
+    suspend fun autenticarEnServidor(correo: String, clave: String): ResultadoRemoto<UsuarioRemoto> {
+        val r = llamar { api.login(LoginRemotoRequest(correo.trim().lowercase(), clave)) }
+        if (r is ResultadoRemoto.Error) return r
+        val respuesta = (r as ResultadoRemoto.Ok).datos
+        val usuario = respuesta.usuario
+        val accessToken = respuesta.accessToken
+        if (usuario == null || accessToken.isNullOrBlank()) {
+            return ResultadoRemoto.Error(MENSAJE_RESPUESTA_INVALIDA)
+        }
+        token = if (usuario.rol == ROL_ADMIN) "Bearer $accessToken" else null
+        return ResultadoRemoto.Ok(usuario)
+    }
     fun cerrarSesion() {
         token = null
     }

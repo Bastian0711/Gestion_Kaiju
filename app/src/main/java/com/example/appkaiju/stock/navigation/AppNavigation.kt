@@ -116,6 +116,7 @@ fun AppNavigation(authViewModel: AuthViewModel, container: AppContainer) {
                 onCartClick = { navController.navigate(Routes.CART) },
                 onCerrarSesion = {
                     authViewModel.cerrarSesion()
+                    container.usuariosRemotosRepository.cerrarSesion()
                     cartViewModel.limpiar()
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(navController.graph.id) { inclusive = true }
