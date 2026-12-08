@@ -14,8 +14,12 @@ import kotlinx.coroutines.launch
 data class IndicadoresUiState(
     val cargando: Boolean = false,
     val indicadores: List<Indicador> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val fuente: String = IndicadoresRepository.FUENTE_PRINCIPAL
 ) {
+    /** true si mindicador.cl falló y los datos vienen de la API de respaldo (sin UF ni UTM). */
+    val usaRespaldo: Boolean
+        get() = fuente != IndicadoresRepository.FUENTE_PRINCIPAL
     /** Valor del dolar observado en pesos, usado para mostrar precios de referencia. */
     val valorDolar: Double?
         get() = indicadores.firstOrNull { it.codigo == CODIGO_DOLAR }?.valor
@@ -40,7 +44,7 @@ class IndicadoresViewModel(private val repositorio: IndicadoresRepository) : Vie
             _estado.update { it.copy(cargando = true, error = null) }
             when (val r = repositorio.obtenerIndicadores()) {
                 is ResultadoIndicadores.Ok -> _estado.update {
-                    it.copy(cargando = false, indicadores = r.indicadores, error = null)
+                    it.copy(cargando = false, indicadores = r.indicadores, error = null, fuente = r.fuente)
                 }
                 // Si falla, se conservan los ultimos valores obtenidos
                 is ResultadoIndicadores.Error -> _estado.update {

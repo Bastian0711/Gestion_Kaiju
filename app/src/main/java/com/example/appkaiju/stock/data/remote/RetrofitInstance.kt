@@ -9,6 +9,9 @@ import java.util.concurrent.TimeUnit
 object RetrofitInstance {
 
     private const val URL_INDICADORES = "https://mindicador.cl/"
+
+    // Respaldo del dólar y el euro (ExchangeRate-API, sin clave)
+    private const val URL_RESPALDO = "https://open.er-api.com/"
     const val URL_USUARIOS = "http://3.233.70.67:8081/"
 
     private val cliente: OkHttpClient by lazy {
@@ -32,6 +35,14 @@ object RetrofitInstance {
             .create(IndicadoresApi::class.java)
     }
 
+    val tasasRespaldoApi: TasasRespaldoApi by lazy {
+        Retrofit.Builder()
+            .baseUrl(URL_RESPALDO)
+            .client(cliente)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(TasasRespaldoApi::class.java)
+    }
     val usuariosApi: UsuariosApi by lazy {
         Retrofit.Builder()
             .baseUrl(URL_USUARIOS)

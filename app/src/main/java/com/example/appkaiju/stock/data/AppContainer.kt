@@ -36,8 +36,11 @@ class AppContainer(context: Context) {
         movimientoDao = db.movimientoDao(),
         transacciones = transacciones
     )
-    // API externa (Retrofit)
-    val indicadoresRepository = IndicadoresRepository(RetrofitInstance.indicadoresApi)
+    // API externa (Retrofit): mindicador.cl, con open.er-api.com de respaldo para dólar y euro
+    val indicadoresRepository = IndicadoresRepository(
+        api = RetrofitInstance.indicadoresApi,
+        respaldo = RetrofitInstance.tasasRespaldoApi
+    )
 
     val alertasStock = MutableSharedFlow<Producto>(extraBufferCapacity = 16)
 }

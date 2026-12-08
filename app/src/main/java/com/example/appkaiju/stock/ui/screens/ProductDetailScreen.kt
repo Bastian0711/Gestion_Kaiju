@@ -89,8 +89,7 @@ fun ProductDetailScreen(
                     Text("Tipo: ${producto.tipo.etiqueta()}", style = MaterialTheme.typography.bodyMedium)
                     Text("Precio: ${producto.precio.comoClp()}", style = MaterialTheme.typography.bodyMedium)
                     ConversorMoneda.clpADolares(producto.precio, valorDolar)?.let { usd ->
-                        Text(
-                            "Referencia: ${usd.comoUsd()} (dólar observado, mindicador.cl)",
+                        Text(                            "Referencia: ${usd.comoUsd()} (dólar del día)",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
