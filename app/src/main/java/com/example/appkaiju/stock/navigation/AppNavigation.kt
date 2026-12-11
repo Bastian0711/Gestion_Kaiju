@@ -78,7 +78,7 @@ fun AppNavigation(authViewModel: AuthViewModel, container: AppContainer) {
             MonitorStockBajo(
                 productos = container.productoRepository,
                 alertas = container.alertasStock,
-                activo = sesion.usuario?.rol == Rol.ADMIN
+                activo = sesion.usuario?.rol?.esPersonal == true
             )
         }
         composable(Routes.REGISTER) {
@@ -145,7 +145,8 @@ fun AppNavigation(authViewModel: AuthViewModel, container: AppContainer) {
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
                 onNuevoProducto = { navController.navigate(Routes.PRODUCT_FORM) },
-                onProductoClick = { id -> navController.navigate(Routes.productDetail(id)) }
+                onProductoClick = { id -> navController.navigate(Routes.productDetail(id)) },
+                puedeCrear = sesion.usuario?.rol?.gestionaProductos == true
             )
         }
         composable(Routes.PRODUCT_FORM) {
@@ -169,7 +170,7 @@ fun AppNavigation(authViewModel: AuthViewModel, container: AppContainer) {
             )
             ProductDetailScreen(
                 viewModel = viewModel,
-                esAdmin = sesion.usuario?.rol == Rol.ADMIN,
+                puedeMoverStock = sesion.usuario?.rol?.registraMovimientos == true,
                 onBack = { navController.popBackStack() },
                 onRegistrar = { tipo -> navController.navigate(Routes.movement(productoId, tipo)) },
                 onKardex = { navController.navigate(Routes.kardex(productoId)) },
@@ -259,7 +260,7 @@ fun AppNavigation(authViewModel: AuthViewModel, container: AppContainer) {
             )
             CatalogScreen(
                 viewModel = viewModel,
-                puedeComprar = sesion.usuario?.rol == Rol.CLIENTE,
+                puedeComprar = sesion.usuario?.rol?.compraEnCatalogo == true,
                 unidadesEnCarrito = carrito.cantidadTotal,
                 cantidades = carrito.items.associate { it.producto.id to it.cantidad },
                 onAgregar = cartViewModel::agregar,

@@ -48,7 +48,7 @@ class UsuarioRepository(
     /** Crea o actualiza en Room la cuenta que aceptó el microservicio. */
     private suspend fun guardarCopiaLocal(cuenta: UsuarioRemoto, correo: String, clave: String): Usuario {
         val hash = withContext(Dispatchers.Default) { PasswordHasher.hashear(clave) }
-        val rol = if (cuenta.rol == UsuariosRemotosRepository.ROL_ADMIN) Rol.ADMIN else Rol.CLIENTE
+        val rol = Rol.desdeRemoto(cuenta.rol)
         val nombre = listOfNotNull(cuenta.nombre, cuenta.apellidos).joinToString(" ").ifBlank { correo }
 
         val existente = dao.buscarPorCorreo(correo)

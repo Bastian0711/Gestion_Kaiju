@@ -39,7 +39,7 @@ import com.example.appkaiju.stock.ui.components.ImagenProducto
 @Composable
 fun ProductDetailScreen(
     viewModel: ProductDetailViewModel,
-    esAdmin: Boolean,
+    puedeMoverStock: Boolean,
     onBack: () -> Unit,
     onRegistrar: (TipoMovimiento) -> Unit,
     onKardex: () -> Unit,
@@ -111,7 +111,7 @@ fun ProductDetailScreen(
                 }
             }
 
-            if (esAdmin) {
+            if (puedeMoverStock) {
                 Button(onClick = { onRegistrar(TipoMovimiento.ENTRADA) }, modifier = Modifier.fillMaxWidth()) {
                     Text("Registrar entrada")
                 }
@@ -130,7 +130,7 @@ fun ProductDetailScreen(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f)
                 )
-                if (esAdmin) {
+                if (puedeMoverStock) {
                     TextButton(onClick = onKardex) { Text("Ver historial completo") }
                 }
             }

@@ -35,7 +35,8 @@ fun ProductListScreen(
     viewModel: ProductListViewModel,
     onBack: () -> Unit,
     onNuevoProducto: () -> Unit,
-    onProductoClick: (Long) -> Unit
+    onProductoClick: (Long) -> Unit,
+    puedeCrear: Boolean = true
 ) {
     val productos by viewModel.productos.collectAsState()
     val texto by viewModel.texto.collectAsState()
@@ -50,7 +51,9 @@ fun ProductListScreen(
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f)
             )
-            Button(onClick = onNuevoProducto) { Text("Nuevo") }
+            if (puedeCrear) {
+                Button(onClick = onNuevoProducto) { Text("Nuevo") }
+            }
         }
 
         OutlinedTextField(
