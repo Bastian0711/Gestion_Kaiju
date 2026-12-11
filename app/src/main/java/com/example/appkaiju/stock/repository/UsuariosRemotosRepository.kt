@@ -1,7 +1,9 @@
 package com.example.appkaiju.stock.repository
 
+import com.example.appkaiju.stock.data.model.CambioPasswordRequest
 import com.example.appkaiju.stock.data.model.ErrorRemoto
 import com.example.appkaiju.stock.data.model.LoginRemotoRequest
+import com.example.appkaiju.stock.data.model.RestablecerPasswordRequest
 import com.example.appkaiju.stock.data.model.UsuarioActualizarRequest
 import com.example.appkaiju.stock.data.model.UsuarioCrearRequest
 import com.example.appkaiju.stock.data.model.UsuarioRemoto
@@ -79,6 +81,15 @@ class UsuariosRemotosRepository(private val api: UsuariosApi) {
         return r
     }
 
+    /** "Mi perfil": cambiar la contraseña de la propia cuenta. El servidor revisa la actual. */
+    suspend fun cambiarMiPassword(actual: String, nueva: String): ResultadoRemoto<Unit> {
+        val t = tokenPropio ?: return ResultadoRemoto.Error(MENSAJE_SIN_SESION)
+        return llamar { api.cambiarMiPassword(t, CambioPasswordRequest(actual, nueva)) }
+    }
+
+    /** Recuperación: el admin asigna una contraseña nueva a quien la olvidó. */
+    suspend fun restablecerPassword(id: Int, nueva: String): ResultadoRemoto<Unit> =
+        conToken { api.restablecerPassword(it, id, RestablecerPasswordRequest(nueva)) }
     fun cerrarSesion() {
         token = null
         tokenPropio = null

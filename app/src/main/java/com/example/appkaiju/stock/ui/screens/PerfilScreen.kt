@@ -85,17 +85,9 @@ fun PerfilScreen(
 
         Spacer(Modifier.height(12.dp))
         Text("Cambiar contraseña (opcional)", style = MaterialTheme.typography.titleMedium)
-        if (viewModel.puedeCambiarClave) {
-            CampoClavePerfil(s.claveActual, "Contraseña actual", s.claveActualError, viewModel::onClaveActualChange)
-            CampoClavePerfil(s.claveNueva, "Contraseña nueva", s.claveNuevaError, viewModel::onClaveNuevaChange)
-            CampoClavePerfil(s.confirmacion, "Repite la contraseña nueva", s.confirmacionError, viewModel::onConfirmacionChange)
-        } else {
-            Text(
-                "Tu cuenta es del microservicio. Para cambiar la contraseña usa " +
-                        "\"¿Olvidaste tu contraseña?\" en la pantalla de inicio de sesión.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
+        CampoClavePerfil(s.claveActual, "Contraseña actual", s.claveActualError, viewModel::onClaveActualChange)
+        CampoClavePerfil(s.claveNueva, "Contraseña nueva", s.claveNuevaError, viewModel::onClaveNuevaChange)
+        CampoClavePerfil(s.confirmacion, "Repite la contraseña nueva", s.confirmacionError, viewModel::onConfirmacionChange)
 
         // Mensajes con animación: éxito en el color principal y error en rojo
         AnimatedVisibility(visible = s.mensaje != null) {

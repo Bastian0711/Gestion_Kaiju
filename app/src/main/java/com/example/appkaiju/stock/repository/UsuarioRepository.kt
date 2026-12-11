@@ -62,11 +62,17 @@ class UsuarioRepository(
         var hash = usuario.passwordHash
 
         if (claveNueva.isNotEmpty()) {
-            if (usuario.origenRemoto) return ResultadoPerfil.Error(MENSAJE_CLAVE_REMOTA)
-            val actualValida = withContext(Dispatchers.Default) {
-                PasswordHasher.verificar(claveActual, usuario.passwordHash)
+            if (usuario.origenRemoto) {
+                // Cuenta del microservicio: la clave se cambia en el servidor, que revisa la actual
+                val r = remoto?.cambiarMiPassword(claveActual, claveNueva)
+                    ?: ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SIN_SESION)
+                if (r is ResultadoRemoto.Error) return ResultadoPerfil.Error(r.mensaje)
+            } else {
+                val actualValida = withContext(Dispatchers.Default) {
+                    PasswordHasher.verificar(claveActual, usuario.passwordHash)
+                }
+                if (!actualValida) return ResultadoPerfil.Error(MENSAJE_CLAVE_ACTUAL)
             }
-            if (!actualValida) return ResultadoPerfil.Error(MENSAJE_CLAVE_ACTUAL)
             hash = withContext(Dispatchers.Default) { PasswordHasher.hashear(claveNueva) }
         }
 
@@ -156,7 +162,5 @@ class UsuarioRepository(
     }
     companion object {
         const val MENSAJE_CLAVE_ACTUAL = "La contraseña actual no es correcta"
-        const val MENSAJE_CLAVE_REMOTA =
-            "Tu cuenta es del microservicio: cambia la contraseña con \"¿Olvidaste tu contraseña?\""
     }
 }

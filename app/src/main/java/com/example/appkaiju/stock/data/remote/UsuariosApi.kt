@@ -1,7 +1,9 @@
 package com.example.appkaiju.stock.data.remote
 
+import com.example.appkaiju.stock.data.model.CambioPasswordRequest
 import com.example.appkaiju.stock.data.model.LoginRemotoRequest
 import com.example.appkaiju.stock.data.model.LoginRemotoResponse
+import com.example.appkaiju.stock.data.model.RestablecerPasswordRequest
 import com.example.appkaiju.stock.data.model.UsuarioActualizarRequest
 import com.example.appkaiju.stock.data.model.UsuarioCrearRequest
 import com.example.appkaiju.stock.data.model.UsuarioRemoto
@@ -39,5 +41,20 @@ interface UsuariosApi {
     suspend fun desactivar(
         @Header("Authorization") token: String,
         @Path("id") id: Int
+    )
+
+    /** PUT /api/v1/auth/password : cambiar la contraseña de la propia cuenta (responde 204) */
+    @PUT("api/v1/auth/password")
+    suspend fun cambiarMiPassword(
+        @Header("Authorization") token: String,
+        @Body body: CambioPasswordRequest
+    )
+
+    /** PUT /api/v1/usuarios/{id}/password : el admin asigna una contraseña nueva (responde 204) */
+    @PUT("api/v1/usuarios/{id}/password")
+    suspend fun restablecerPassword(
+        @Header("Authorization") token: String,
+        @Path("id") id: Int,
+        @Body body: RestablecerPasswordRequest
     )
 }

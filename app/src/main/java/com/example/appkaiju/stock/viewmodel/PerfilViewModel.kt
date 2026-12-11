@@ -40,8 +40,6 @@ class PerfilViewModel(
     private val _estado = MutableStateFlow(PerfilUiState(nombre = usuario.nombre))
     val estado: StateFlow<PerfilUiState> = _estado.asStateFlow()
 
-    /** Las cuentas del microservicio cambian su contraseña con "¿Olvidaste tu contraseña?". */
-    val puedeCambiarClave: Boolean = !usuario.origenRemoto
 
     fun onNombreChange(valor: String) {
         _estado.update { it.copy(nombre = valor.take(40), nombreError = null, errorGeneral = null, mensaje = null) }
@@ -72,6 +70,9 @@ class PerfilViewModel(
         val errorActual = if (cambiaClave && s.claveActual.isBlank()) "Ingresa tu contraseña actual" else null
         val errorNueva = when {
             !cambiaClave -> null
+            // Las cuentas del microservicio usan la regla del servidor (más estricta)
+            actual.origenRemoto && !UsuariosRemotosViewModel.REGEX_CLAVE.matches(s.claveNueva) ->
+                "Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo"
             s.claveNueva.length < 6 -> "Debe tener al menos 6 caracteres"
             !s.claveNueva.any { it.isLetter() } || !s.claveNueva.any { it.isDigit() } -> "Usa letras y números"
             s.claveNueva == s.claveActual -> "Debe ser distinta de la actual"

@@ -51,3 +51,14 @@ data class ErrorRemoto(
     @SerializedName("mensaje") val mensaje: String? = null,
     @SerializedName("detalles") val detalles: List<String>? = null
 )
+
+/** Cuerpo de PUT /api/v1/auth/password : cambiar la contraseña de la propia cuenta. */
+data class CambioPasswordRequest(
+    @SerializedName("passwordActual") val passwordActual: String,
+    @SerializedName("passwordNueva") val passwordNueva: String
+)
+
+/** Cuerpo de PUT /api/v1/usuarios/{id}/password : el admin asigna una contraseña nueva. */
+data class RestablecerPasswordRequest(
+    @SerializedName("passwordNueva") val passwordNueva: String
+)

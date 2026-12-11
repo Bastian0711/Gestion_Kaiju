@@ -47,6 +47,7 @@ import com.example.appkaiju.stock.data.remote.RetrofitInstance
 import com.example.appkaiju.stock.ui.components.CampoFormulario
 import com.example.appkaiju.stock.viewmodel.CampoUsuario
 import com.example.appkaiju.stock.viewmodel.FormularioUsuario
+import com.example.appkaiju.stock.viewmodel.RestablecerClave
 import com.example.appkaiju.stock.viewmodel.UsuariosRemotosViewModel
 
 //CRUD de usuarios del microservicio propio (ms-usuarios). Solo para el administrador
@@ -147,7 +148,8 @@ fun UsuariosRemotosScreen(viewModel: UsuariosRemotosViewModel, onBack: () -> Uni
                     TarjetaUsuario(
                         usuario = usuario,
                         onEditar = { viewModel.editar(usuario) },
-                        onDesactivar = { viewModel.desactivar(usuario) }
+                        onDesactivar = { viewModel.desactivar(usuario) },
+                        onRestablecer = { viewModel.abrirRestablecer(usuario) }
                     )
                 }
             }
@@ -164,10 +166,65 @@ fun UsuariosRemotosScreen(viewModel: UsuariosRemotosViewModel, onBack: () -> Uni
             onCancelar = viewModel::cancelarFormulario
         )
     }
+
+    estado.restablecer?.let { r ->
+        DialogoRestablecer(
+            datos = r,
+            guardando = estado.cargando,
+            onCambio = viewModel::onClaveRestablecerChange,
+            onConfirmar = viewModel::confirmarRestablecer,
+            onCancelar = viewModel::cancelarRestablecer
+        )
+    }
+}
+
+/** El admin asigna una contraseña nueva a quien la olvidó (PUT /usuarios/{id}/password). */
+@Composable
+private fun DialogoRestablecer(
+    datos: RestablecerClave,
+    guardando: Boolean,
+    onCambio: (String) -> Unit,
+    onConfirmar: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onCancelar,
+        title = { Text("Restablecer contraseña") },
+        text = {
+            Column {
+                Text(
+                    "Nueva contraseña para ${datos.usuario.correo.orEmpty()}. " +
+                            "Entrégasela al usuario; después puede cambiarla en \"Mi perfil\".",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedTextField(
+                    value = datos.clave,
+                    onValueChange = onCambio,
+                    label = { Text("Contraseña nueva") },
+                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                    isError = datos.error != null,
+                    supportingText = { datos.error?.let { Text(it) } },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirmar, enabled = !guardando) { Text("Restablecer") }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
+        }
+    )
 }
 
 @Composable
-private fun TarjetaUsuario(usuario: UsuarioRemoto, onEditar: () -> Unit, onDesactivar: () -> Unit) {
+private fun TarjetaUsuario(
+    usuario: UsuarioRemoto,
+    onEditar: () -> Unit,
+    onDesactivar: () -> Unit,
+    onRestablecer: () -> Unit
+) {
     val activo = usuario.activo ?: true
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -180,6 +237,7 @@ private fun TarjetaUsuario(usuario: UsuarioRemoto, onEditar: () -> Unit, onDesac
             )
             Row {
                 TextButton(onClick = onEditar) { Text("Editar") }
+                TextButton(onClick = onRestablecer) { Text("Clave") }
                 if (activo) {
                     TextButton(onClick = onDesactivar) { Text("Desactivar") }
                 }
