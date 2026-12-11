@@ -9,6 +9,10 @@ import com.example.appkaiju.stock.model.Usuario
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+sealed class ResultadoPerfil {
+    data class Ok(val usuario: Usuario) : ResultadoPerfil()
+    data class Error(val mensaje: String) : ResultadoPerfil()
+}
 sealed class ResultadoRegistro {
     data class Ok(val usuario: Usuario) : ResultadoRegistro()
     data class Error(val mensaje: String) : ResultadoRegistro()
@@ -44,7 +48,41 @@ class UsuarioRepository(
         }
         return if (valida) usuario else null
     }
+    /**
+     * "Mi perfil": cambia el nombre y, solo en cuentas locales, la contraseña.
+     * Si la cuenta viene del microservicio, el nombre también se guarda allá (PUT).
+     */
+    suspend fun actualizarPerfil(
+        usuario: Usuario,
+        nombre: String,
+        claveActual: String,
+        claveNueva: String
+    ): ResultadoPerfil {
+        val nombreLimpio = nombre.trim().replace(Regex("\\s+"), " ")
+        var hash = usuario.passwordHash
 
+        if (claveNueva.isNotEmpty()) {
+            if (usuario.origenRemoto) return ResultadoPerfil.Error(MENSAJE_CLAVE_REMOTA)
+            val actualValida = withContext(Dispatchers.Default) {
+                PasswordHasher.verificar(claveActual, usuario.passwordHash)
+            }
+            if (!actualValida) return ResultadoPerfil.Error(MENSAJE_CLAVE_ACTUAL)
+            hash = withContext(Dispatchers.Default) { PasswordHasher.hashear(claveNueva) }
+        }
+
+        if (usuario.origenRemoto) {
+            // El microservicio separa nombre y apellidos: la primera palabra es el nombre
+            val nombrePila = nombreLimpio.substringBefore(" ")
+            val apellidos = nombreLimpio.substringAfter(" ", "")
+            val r = remoto?.actualizarMiPerfil(nombrePila, apellidos)
+                ?: ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SIN_SESION)
+            if (r is ResultadoRemoto.Error) return ResultadoPerfil.Error(r.mensaje)
+        }
+
+        val actualizado = usuario.copy(nombre = nombreLimpio, passwordHash = hash)
+        dao.actualizar(actualizado)
+        return ResultadoPerfil.Ok(actualizado)
+    }
     /** Crea o actualiza en Room la cuenta que aceptó el microservicio. */
     private suspend fun guardarCopiaLocal(cuenta: UsuarioRemoto, correo: String, clave: String): Usuario {
         val hash = withContext(Dispatchers.Default) { PasswordHasher.hashear(clave) }
@@ -115,5 +153,10 @@ class UsuarioRepository(
                 rol = Rol.CLIENTE
             )
         )
+    }
+    companion object {
+        const val MENSAJE_CLAVE_ACTUAL = "La contraseña actual no es correcta"
+        const val MENSAJE_CLAVE_REMOTA =
+            "Tu cuenta es del microservicio: cambia la contraseña con \"¿Olvidaste tu contraseña?\""
     }
 }

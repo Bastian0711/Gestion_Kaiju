@@ -31,6 +31,7 @@ object Routes {
 
     const val USUARIOS_REMOTOS = "usuarios_remotos"
 
+    const val PERFIL = "perfil"
     fun saleDetail(ventaId: Long) = "sale_detail/$ventaId"
     fun productDetail(productoId: Long) = "product_detail/$productoId"
     fun movement(productoId: Long, tipo: TipoMovimiento) = "movement/$productoId/${tipo.name}"

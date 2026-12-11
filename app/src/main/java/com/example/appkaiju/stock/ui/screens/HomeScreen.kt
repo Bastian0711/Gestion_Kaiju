@@ -56,7 +56,8 @@ fun HomeScreen(
     onCerrarSesion: () -> Unit,
     indicadores: IndicadoresUiState = IndicadoresUiState(),
     onReintentarIndicadores: () -> Unit = {},
-    onUsuariosClick: () -> Unit = {}
+    onUsuariosClick: () -> Unit = {},
+    onPerfilClick: () -> Unit = {}
 ) {
     val rol = usuario?.rol
 
@@ -211,6 +212,9 @@ fun HomeScreen(
 
         item {
             Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onPerfilClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Mi perfil")
+            }
             OutlinedButton(onClick = onCerrarSesion, modifier = Modifier.fillMaxWidth()) {
                 Text("Cerrar sesión")
             }

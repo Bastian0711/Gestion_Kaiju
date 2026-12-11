@@ -21,6 +21,10 @@ class UsuariosRemotosRepository(private val api: UsuariosApi) {
 
     private var token: String? = null
 
+    // Sesión propia de quien entró por el login principal (cualquier rol), para editar su perfil
+    private var tokenPropio: String? = null
+    private var cuentaPropia: UsuarioRemoto? = null
+
 // True si hay un administrador con sesion iniciada en el microservicio
     val conectado: Boolean get() = token != null
 
@@ -54,10 +58,31 @@ class UsuariosRemotosRepository(private val api: UsuariosApi) {
             return ResultadoRemoto.Error(MENSAJE_RESPUESTA_INVALIDA)
         }
         token = if (usuario.rol == ROL_ADMIN) "Bearer $accessToken" else null
+        tokenPropio = "Bearer $accessToken"
+        cuentaPropia = usuario
         return ResultadoRemoto.Ok(usuario)
     }
+
+    /**
+     * "Mi perfil": PUT /api/v1/usuarios/{id} sobre la propia cuenta (el backend lo permite a cualquier rol).
+     * Se envía la misma dirección y rol = null, activo = null: un usuario no puede cambiar su rol.
+     */
+    suspend fun actualizarMiPerfil(nombre: String, apellidos: String): ResultadoRemoto<UsuarioRemoto> {
+        val t = tokenPropio
+        val cuenta = cuentaPropia
+        val id = cuenta?.id
+        if (t == null || id == null) return ResultadoRemoto.Error(MENSAJE_SIN_SESION)
+        val r = llamar {
+            api.actualizar(t, id, UsuarioActualizarRequest(nombre, apellidos, cuenta.direccion, null, null))
+        }
+        if (r is ResultadoRemoto.Ok) cuentaPropia = r.datos
+        return r
+    }
+
     fun cerrarSesion() {
         token = null
+        tokenPropio = null
+        cuentaPropia = null
     }
 
     suspend fun listar(): ResultadoRemoto<List<UsuarioRemoto>> = conToken { api.listar(it) }
