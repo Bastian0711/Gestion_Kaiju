@@ -34,7 +34,7 @@ class UsuariosRemotosViewModelTest : StringSpec({
     val admin = UsuarioRemoto(id = 1, nombre = "Admin", apellidos = "Maestros", correo = "admin@maestros.cl", rol = "admin", activo = true)
     val vendedor = UsuarioRemoto(id = 2, nombre = "Vale", apellidos = "Soto", correo = "vendedor@maestros.cl", rol = "vendedor", activo = true)
 
-    // repositorio simulado con sesion iniciada y una lista de 2 usuarios
+    /** Repositorio simulado con sesión iniciada y una lista de 2 usuarios. */
     fun repoConectado(): UsuariosRemotosRepository = mockk<UsuariosRemotosRepository>().also {
         every { it.conectado } returns true
         coEvery { it.listar() } returns ResultadoRemoto.Ok(listOf(admin, vendedor))
@@ -191,5 +191,68 @@ class UsuariosRemotosViewModelTest : StringSpec({
 
         verify { repo.cerrarSesion() }
         vm.estado.value shouldBe UsuariosRemotosState()
+    }
+
+    "la recarga automática trae los usuarios creados en otro dispositivo" {
+        val repo = repoConectado()
+        val nuevo = UsuarioRemoto(id = 3, nombre = "Leo", apellidos = "Rojas", correo = "leo@maestros.cl", rol = "cliente", activo = true)
+        val vm = UsuariosRemotosViewModel(repo)
+        coEvery { repo.listar() } returns ResultadoRemoto.Ok(listOf(admin, vendedor, nuevo))
+
+        vm.recargarEnSegundoPlano()
+
+        vm.estado.value.usuarios shouldBe listOf(admin, vendedor, nuevo)
+        vm.estado.value.cargando shouldBe false
+    }
+
+    "la recarga automática no hace nada si el formulario está abierto" {
+        val repo = repoConectado()
+        val vm = UsuariosRemotosViewModel(repo)
+        vm.nuevo()
+
+        vm.recargarEnSegundoPlano()
+
+        coVerify(exactly = 1) { repo.listar() }
+    }
+
+    // ---- Recuperación de contraseña (la hace el admin) ----
+
+    "restablecer con una clave débil muestra el error sin llamar al servidor" {
+        val repo = repoConectado()
+        val vm = UsuariosRemotosViewModel(repo)
+        vm.abrirRestablecer(vendedor)
+        vm.onClaveRestablecerChange("123")
+
+        vm.confirmarRestablecer()
+
+        vm.estado.value.restablecer?.error shouldBe "Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo"
+        coVerify(exactly = 0) { repo.restablecerPassword(any(), any()) }
+    }
+
+    "restablecer la contraseña cierra el diálogo y avisa al admin" {
+        val repo = repoConectado()
+        coEvery { repo.restablecerPassword(2, "Nueva456!") } returns ResultadoRemoto.Ok(Unit)
+        val vm = UsuariosRemotosViewModel(repo)
+        vm.abrirRestablecer(vendedor)
+        vm.onClaveRestablecerChange("Nueva456!")
+
+        vm.confirmarRestablecer()
+
+        vm.estado.value.restablecer.shouldBeNull()
+        vm.estado.value.mensaje shouldBe "Contraseña restablecida para vendedor@maestros.cl"
+    }
+
+    "si el servidor rechaza el restablecimiento, el error queda en el diálogo" {
+        val repo = repoConectado()
+        coEvery { repo.restablecerPassword(any(), any()) } returns ResultadoRemoto.Error("Usuario no encontrado.")
+        val vm = UsuariosRemotosViewModel(repo)
+        vm.abrirRestablecer(vendedor)
+        vm.onClaveRestablecerChange("Nueva456!")
+
+        vm.confirmarRestablecer()
+
+        vm.estado.value.restablecer?.error shouldBe "Usuario no encontrado."
+        vm.cancelarRestablecer()
+        vm.estado.value.restablecer.shouldBeNull()
     }
 })

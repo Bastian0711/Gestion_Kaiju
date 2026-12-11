@@ -87,7 +87,7 @@ class SaleViewModelTest : StringSpec({
     "al confirmar registra la venta, vacía las líneas y avisa los productos que quedan con stock bajo" {
         val ventas = mockk<VentaRepository>()
         coEvery { ventas.registrarVenta(listOf(LineaVenta(1, 3), LineaVenta(2, 1)), Datos.admin) } returns
-                ResultadoVenta.Ok(ventaId = 10, total = 5500)
+            ResultadoVenta.Ok(ventaId = 10, total = 5500)
         val alertas = MutableSharedFlow<Producto>(replay = 5)
         val vm = SaleViewModel(productos(), ventas, alertas)
         repeat(3) { vm.agregar(polera) }  // 5 -> 2: pasa de NORMAL a BAJO

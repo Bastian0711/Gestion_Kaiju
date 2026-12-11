@@ -34,7 +34,7 @@ class MovementViewModelTest : StringSpec({
     fun repositorio(): InventarioRepository = mockk<InventarioRepository>().also {
         every { it.observarProducto(1) } returns flowOf(producto)
         coEvery { it.registrarMovimiento(any(), any(), any(), any(), any()) } returns
-                ResultadoMovimiento.Ok(8, EstadoStock.NORMAL)
+            ResultadoMovimiento.Ok(8, EstadoStock.NORMAL)
     }
 
     "al crearse carga el producto" {
@@ -126,7 +126,7 @@ class MovementViewModelTest : StringSpec({
     "si el repositorio rechaza el movimiento se muestra el mensaje" {
         val repo = repositorio()
         coEvery { repo.registrarMovimiento(any(), any(), any(), any(), any()) } returns
-                ResultadoMovimiento.Error("No tienes permisos para registrar movimientos")
+            ResultadoMovimiento.Error("No tienes permisos para registrar movimientos")
         val vm = MovementViewModel(repo, 1, TipoMovimiento.ENTRADA)
         vm.onCantidadChange("1")
         vm.onMotivoChange("Compra")

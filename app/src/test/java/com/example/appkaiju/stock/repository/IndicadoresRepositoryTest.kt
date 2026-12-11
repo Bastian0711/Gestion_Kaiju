@@ -1,5 +1,8 @@
 package com.example.appkaiju.stock.repository
 
+import io.mockk.coVerify
+import com.example.appkaiju.stock.data.remote.TasasRespaldoApi
+import com.example.appkaiju.stock.data.model.TasasRespaldoResponse
 import com.example.appkaiju.stock.data.model.Indicador
 import com.example.appkaiju.stock.data.model.IndicadoresResponse
 import com.example.appkaiju.stock.data.remote.IndicadoresApi
@@ -47,7 +50,7 @@ class IndicadoresRepositoryTest : StringSpec({
         coEvery { api.obtenerIndicadores() } returns IndicadoresResponse()
         runTest {
             IndicadoresRepository(api).obtenerIndicadores() shouldBe
-                    ResultadoIndicadores.Error(IndicadoresRepository.MENSAJE_SIN_DATOS)
+                ResultadoIndicadores.Error(IndicadoresRepository.MENSAJE_SIN_DATOS)
         }
     }
 
@@ -56,14 +59,14 @@ class IndicadoresRepositoryTest : StringSpec({
         coEvery { api.obtenerIndicadores() } throws IOException("sin red")
         runTest {
             IndicadoresRepository(api).obtenerIndicadores() shouldBe
-                    ResultadoIndicadores.Error(IndicadoresRepository.MENSAJE_SIN_CONEXION)
+                ResultadoIndicadores.Error(IndicadoresRepository.MENSAJE_SIN_CONEXION)
         }
     }
 
     "un error HTTP informa el código de respuesta" {
         val api = mockk<IndicadoresApi>()
         coEvery { api.obtenerIndicadores() } throws
-                HttpException(Response.error<IndicadoresResponse>(503, "".toResponseBody(null)))
+            HttpException(Response.error<IndicadoresResponse>(503, "".toResponseBody(null)))
         runTest {
             val error = IndicadoresRepository(api).obtenerIndicadores()
                 .shouldBeInstanceOf<ResultadoIndicadores.Error>()
@@ -76,7 +79,68 @@ class IndicadoresRepositoryTest : StringSpec({
         coEvery { api.obtenerIndicadores() } throws JsonSyntaxException("formato")
         runTest {
             IndicadoresRepository(api).obtenerIndicadores() shouldBe
-                    ResultadoIndicadores.Error(IndicadoresRepository.MENSAJE_SIN_DATOS)
+                ResultadoIndicadores.Error(IndicadoresRepository.MENSAJE_SIN_DATOS)
+        }
+    }
+
+    // ---- API de respaldo (open.er-api.com) ----
+
+    val tasasOk = TasasRespaldoResponse(
+        resultado = "success",
+        actualizadoUnix = 1795910400L, // 29-11-2026 en segundos
+        tasas = mapOf("CLP" to 950.0, "EUR" to 0.95)
+    )
+
+    "si mindicador.cl falla, el dólar y el euro salen del respaldo" {
+        val api = mockk<IndicadoresApi>()
+        val respaldo = mockk<TasasRespaldoApi>()
+        coEvery { api.obtenerIndicadores() } throws IOException("mindicador caído")
+        coEvery { respaldo.tasasDesdeDolar() } returns tasasOk
+
+        runTest {
+            val r = IndicadoresRepository(api, respaldo).obtenerIndicadores()
+            r.shouldBeInstanceOf<ResultadoIndicadores.Ok>()
+            r.fuente shouldBe IndicadoresRepository.FUENTE_RESPALDO
+            r.indicadores.map { it.codigo } shouldBe listOf("dolar", "euro")
+            r.indicadores[0].valor shouldBe 950.0
+            r.indicadores[1].valor shouldBe 1000.0 // 950 / 0.95
+            r.indicadores[0].fecha?.take(10) shouldBe "2026-11-29"
+        }
+    }
+
+    "si mindicador.cl responde bien, no se llama al respaldo" {
+        val api = mockk<IndicadoresApi>()
+        val respaldo = mockk<TasasRespaldoApi>()
+        coEvery { api.obtenerIndicadores() } returns IndicadoresResponse(dolar = dolar, uf = uf)
+
+        runTest {
+            IndicadoresRepository(api, respaldo).obtenerIndicadores() shouldBe
+                ResultadoIndicadores.Ok(listOf(dolar, uf), IndicadoresRepository.FUENTE_PRINCIPAL)
+        }
+        coVerify(exactly = 0) { respaldo.tasasDesdeDolar() }
+    }
+
+    "si las dos APIs fallan, se muestra el error de mindicador.cl" {
+        val api = mockk<IndicadoresApi>()
+        val respaldo = mockk<TasasRespaldoApi>()
+        coEvery { api.obtenerIndicadores() } throws IOException("sin red")
+        coEvery { respaldo.tasasDesdeDolar() } throws IOException("sin red")
+
+        runTest {
+            IndicadoresRepository(api, respaldo).obtenerIndicadores() shouldBe
+                ResultadoIndicadores.Error(IndicadoresRepository.MENSAJE_SIN_CONEXION)
+        }
+    }
+
+    "si el respaldo responde sin el peso chileno, se muestra el error original" {
+        val api = mockk<IndicadoresApi>()
+        val respaldo = mockk<TasasRespaldoApi>()
+        coEvery { api.obtenerIndicadores() } throws IOException("sin red")
+        coEvery { respaldo.tasasDesdeDolar() } returns TasasRespaldoResponse(resultado = "error")
+
+        runTest {
+            IndicadoresRepository(api, respaldo).obtenerIndicadores() shouldBe
+                ResultadoIndicadores.Error(IndicadoresRepository.MENSAJE_SIN_CONEXION)
         }
     }
 })

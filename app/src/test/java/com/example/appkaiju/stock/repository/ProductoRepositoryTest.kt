@@ -52,7 +52,7 @@ class ProductoRepositoryTest : StringSpec({
         productos shouldHaveSize 12
         productos.map { it.codigo }.toSet() shouldHaveSize 12
         productos.map { it.estadoStock() }.toSet() shouldBe
-                setOf(EstadoStock.NORMAL, EstadoStock.BAJO, EstadoStock.AGOTADO)
+            setOf(EstadoStock.NORMAL, EstadoStock.BAJO, EstadoStock.AGOTADO)
     }
 
     "crearDatosIniciales no duplica datos si ya existen productos" {

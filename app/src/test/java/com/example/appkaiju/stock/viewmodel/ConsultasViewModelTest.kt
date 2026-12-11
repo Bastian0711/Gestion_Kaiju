@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
+/** Pruebas de los ViewModels de consulta: listado y detalle de producto, kardex, historial y detalle de venta. */
 class ConsultasViewModelTest : StringSpec({
 
     beforeTest { Dispatchers.setMain(UnconfinedTestDispatcher()) }

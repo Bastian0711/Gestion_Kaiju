@@ -77,4 +77,16 @@ class IndicadoresViewModelTest : StringSpec({
         vm.estado.value.indicadores shouldBe listOf(dolar, uf)
         vm.estado.value.error shouldBe "Sin conexión"
     }
+
+    "si los datos vienen del respaldo, la pantalla lo sabe" {
+        val repo = mockk<IndicadoresRepository>()
+        coEvery { repo.obtenerIndicadores() } returns
+            ResultadoIndicadores.Ok(listOf(dolar), IndicadoresRepository.FUENTE_RESPALDO)
+
+        val vm = IndicadoresViewModel(repo)
+
+        vm.estado.value.fuente shouldBe IndicadoresRepository.FUENTE_RESPALDO
+        vm.estado.value.usaRespaldo shouldBe true
+        vm.estado.value.valorDolar shouldBe 950.5
+    }
 })

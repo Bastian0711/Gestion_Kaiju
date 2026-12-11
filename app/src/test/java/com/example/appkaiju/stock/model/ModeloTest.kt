@@ -10,6 +10,7 @@ import io.kotest.matchers.shouldBe
 
 class ModeloTest : StringSpec({
 
+    // Estado del stock (RN-03 / RF-13)
     "un producto con stock 0 está agotado" {
         Datos.producto(stock = 0, minimo = 3).estadoStock() shouldBe EstadoStock.AGOTADO
     }
@@ -23,6 +24,7 @@ class ModeloTest : StringSpec({
         Datos.producto(stock = 4, minimo = 3).estadoStock() shouldBe EstadoStock.NORMAL
     }
 
+    // Alertas de stock (RF-20)
     "empeora detecta el paso de normal a bajo y de bajo a agotado" {
         val normal = Datos.producto(stock = 10, minimo = 3)
         ReglasAlertaStock.empeora(normal, normal.copy(stockActual = 2)) shouldBe true
@@ -44,6 +46,7 @@ class ModeloTest : StringSpec({
         ReglasAlertaStock.productosParaAlertar(previo, listOf(a, b, c)) shouldContainExactly listOf(a)
     }
 
+    // Conversión con el dólar de la API externa
     "convierte pesos a dólares con el valor del dólar" {
         ConversorMoneda.clpADolares(9500, 950.0).shouldNotBeNull() shouldBe (10.0 plusOrMinus 0.001)
     }
@@ -51,5 +54,34 @@ class ModeloTest : StringSpec({
     "sin un valor de dólar válido no hay conversión" {
         ConversorMoneda.clpADolares(9500, null).shouldBeNull()
         ConversorMoneda.clpADolares(9500, 0.0).shouldBeNull()
+    }
+
+    // ---- Roles y permisos ----
+
+    "cada rol tiene sus propios permisos" {
+        Rol.ADMIN.registraVentas shouldBe true
+        Rol.ADMIN.registraMovimientos shouldBe true
+        Rol.ADMIN.gestionaUsuarios shouldBe true
+        Rol.VENDEDOR.registraVentas shouldBe true
+        Rol.VENDEDOR.registraMovimientos shouldBe false
+        Rol.CONTRATISTA.registraMovimientos shouldBe true
+        Rol.CONTRATISTA.registraVentas shouldBe false
+        Rol.CLIENTE.compraEnCatalogo shouldBe true
+        Rol.CLIENTE.registraVentas shouldBe false
+    }
+
+    "solo el cliente queda fuera del personal, y ven productos el admin y el contratista" {
+        Rol.entries.filter { it.esPersonal } shouldBe listOf(Rol.ADMIN, Rol.VENDEDOR, Rol.CONTRATISTA)
+        Rol.entries.filter { it.veProductos } shouldBe listOf(Rol.ADMIN, Rol.CONTRATISTA)
+    }
+
+    "el rol del microservicio se convierte al rol de la app" {
+        Rol.desdeRemoto("admin") shouldBe Rol.ADMIN
+        Rol.desdeRemoto("vendedor") shouldBe Rol.VENDEDOR
+        Rol.desdeRemoto(" Contratista ") shouldBe Rol.CONTRATISTA
+        Rol.desdeRemoto("cliente") shouldBe Rol.CLIENTE
+        // Un rol desconocido o vacío queda con los permisos mínimos
+        Rol.desdeRemoto("otro") shouldBe Rol.CLIENTE
+        Rol.desdeRemoto(null) shouldBe Rol.CLIENTE
     }
 })

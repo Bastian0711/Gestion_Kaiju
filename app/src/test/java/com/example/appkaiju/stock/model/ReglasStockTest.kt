@@ -15,7 +15,7 @@ class ReglasStockTest : StringSpec({
 
     "una entrada con cantidad menor a 1 se rechaza" {
         ReglasStock.aplicar(TipoMovimiento.ENTRADA, 10, 0) shouldBe
-                ReglasStock.Resultado.Rechazado("La cantidad debe ser al menos 1")
+            ReglasStock.Resultado.Rechazado("La cantidad debe ser al menos 1")
     }
 
     "una salida resta la cantidad al stock" {
@@ -28,12 +28,12 @@ class ReglasStockTest : StringSpec({
 
     "una salida con cantidad menor a 1 se rechaza" {
         ReglasStock.aplicar(TipoMovimiento.SALIDA, 10, 0) shouldBe
-                ReglasStock.Resultado.Rechazado("La cantidad debe ser al menos 1")
+            ReglasStock.Resultado.Rechazado("La cantidad debe ser al menos 1")
     }
 
     "una salida mayor al stock se rechaza (RN-04)" {
         ReglasStock.aplicar(TipoMovimiento.VENTA, 2, 3) shouldBe
-                ReglasStock.Resultado.Rechazado("Stock insuficiente: disponible 2")
+            ReglasStock.Resultado.Rechazado("Stock insuficiente: disponible 2")
     }
 
     "un ajuste deja el stock en lo contado y guarda la diferencia" {
@@ -43,11 +43,11 @@ class ReglasStockTest : StringSpec({
 
     "un ajuste con conteo negativo se rechaza" {
         ReglasStock.aplicar(TipoMovimiento.AJUSTE, 10, -1) shouldBe
-                ReglasStock.Resultado.Rechazado("El stock contado no puede ser negativo")
+            ReglasStock.Resultado.Rechazado("El stock contado no puede ser negativo")
     }
 
     "un ajuste igual al stock registrado se rechaza" {
         ReglasStock.aplicar(TipoMovimiento.AJUSTE, 10, 10) shouldBe
-                ReglasStock.Resultado.Rechazado("No hay diferencia con el stock registrado")
+            ReglasStock.Resultado.Rechazado("No hay diferencia con el stock registrado")
     }
 })
