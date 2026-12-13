@@ -12,7 +12,7 @@ object RetrofitInstance {
 
     // Respaldo del dólar y el euro (ExchangeRate-API, sin clave)
     private const val URL_RESPALDO = "https://open.er-api.com/"
-    const val URL_USUARIOS = "http://3.233.70.67:8081/"
+    const val URL_USUARIOS = "http://18.212.243.17:8081/"
 
     private val cliente: OkHttpClient by lazy {
         OkHttpClient.Builder()

@@ -48,7 +48,7 @@ android {
         release {
             optimization {
                 // R8 desactivado: con la optimización activa, la app de release se cerraba al abrir
-                // (R8 eliminaba código que Retrofit/Gson/Room buscan por reflexión).
+                // (R8 eliminaba código que Retrofit/Gson/Room buscan por reflexión).q
                 enable = false
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
