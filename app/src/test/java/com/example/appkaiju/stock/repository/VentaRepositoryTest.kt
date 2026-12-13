@@ -72,7 +72,7 @@ class VentaRepositoryTest : StringSpec({
 
         runTest {
             repo.registrarVenta(listOf(LineaVenta(1, 3), LineaVenta(2, 2)), Datos.admin) shouldBe
-                    ResultadoVenta.Ok(50L, 8000)
+                ResultadoVenta.Ok(50L, 8000)
         }
 
         venta.captured.total shouldBe 8000
@@ -92,7 +92,7 @@ class VentaRepositoryTest : StringSpec({
 
         runTest {
             repo.registrarVenta(listOf(LineaVenta(1, 3), LineaVenta(2, 2)), Datos.admin) shouldBe
-                    ResultadoVenta.Error("Gorro: Stock insuficiente: disponible 1")
+                ResultadoVenta.Error("Gorro: Stock insuficiente: disponible 1")
         }
         coVerify(exactly = 0) { ventaDao.insertarVenta(any()) }
         coVerify(exactly = 0) { productoDao.actualizarStock(any(), any()) }
@@ -101,14 +101,14 @@ class VentaRepositoryTest : StringSpec({
     "un cliente no puede registrar ventas (RN-08)" {
         runTest {
             repo.registrarVenta(listOf(LineaVenta(1, 1)), Datos.cliente) shouldBe
-                    ResultadoVenta.Error("No tienes permisos para registrar ventas")
+                ResultadoVenta.Error("No tienes permisos para registrar ventas")
         }
     }
 
     "no se puede confirmar una venta vacía (RF-14)" {
         runTest {
             repo.registrarVenta(emptyList(), Datos.admin) shouldBe
-                    ResultadoVenta.Error("Agrega al menos un producto a la venta")
+                ResultadoVenta.Error("Agrega al menos un producto a la venta")
         }
     }
 
@@ -117,9 +117,19 @@ class VentaRepositoryTest : StringSpec({
         coEvery { productoDao.buscarPorId(2) } returns Datos.producto(id = 2, nombre = "Taza", activo = false)
         runTest {
             repo.registrarVenta(listOf(LineaVenta(1, 1)), Datos.admin) shouldBe
-                    ResultadoVenta.Error("Uno de los productos ya no existe")
+                ResultadoVenta.Error("Uno de los productos ya no existe")
             repo.registrarVenta(listOf(LineaVenta(2, 1)), Datos.admin) shouldBe
-                    ResultadoVenta.Error("Taza está desactivado")
+                ResultadoVenta.Error("Taza está desactivado")
+        }
+    }
+
+    "el vendedor pasa el control de permisos y el contratista no (roles)" {
+        runTest {
+            // El vendedor sí puede vender: llega a la siguiente validación (venta vacía)
+            repo.registrarVenta(emptyList(), Datos.vendedor) shouldBe
+                ResultadoVenta.Error("Agrega al menos un producto a la venta")
+            repo.registrarVenta(listOf(LineaVenta(1, 1)), Datos.contratista) shouldBe
+                ResultadoVenta.Error("No tienes permisos para registrar ventas")
         }
     }
 })

@@ -39,7 +39,7 @@ import com.example.appkaiju.stock.ui.components.ImagenProducto
 @Composable
 fun ProductDetailScreen(
     viewModel: ProductDetailViewModel,
-    esAdmin: Boolean,
+    puedeMoverStock: Boolean,
     onBack: () -> Unit,
     onRegistrar: (TipoMovimiento) -> Unit,
     onKardex: () -> Unit,
@@ -89,8 +89,7 @@ fun ProductDetailScreen(
                     Text("Tipo: ${producto.tipo.etiqueta()}", style = MaterialTheme.typography.bodyMedium)
                     Text("Precio: ${producto.precio.comoClp()}", style = MaterialTheme.typography.bodyMedium)
                     ConversorMoneda.clpADolares(producto.precio, valorDolar)?.let { usd ->
-                        Text(
-                            "Referencia: ${usd.comoUsd()} (dólar observado, mindicador.cl)",
+                        Text(                            "Referencia: ${usd.comoUsd()} (dólar del día)",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -112,7 +111,7 @@ fun ProductDetailScreen(
                 }
             }
 
-            if (esAdmin) {
+            if (puedeMoverStock) {
                 Button(onClick = { onRegistrar(TipoMovimiento.ENTRADA) }, modifier = Modifier.fillMaxWidth()) {
                     Text("Registrar entrada")
                 }
@@ -131,7 +130,7 @@ fun ProductDetailScreen(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f)
                 )
-                if (esAdmin) {
+                if (puedeMoverStock) {
                     TextButton(onClick = onKardex) { Text("Ver historial completo") }
                 }
             }

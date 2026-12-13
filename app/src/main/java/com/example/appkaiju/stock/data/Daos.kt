@@ -29,6 +29,9 @@ interface UsuarioDao {
 
     @Query("SELECT * FROM usuarios")
     suspend fun listar(): List<Usuario>
+
+    @Update
+    suspend fun actualizar(usuario: Usuario)
 }
 
 @Dao

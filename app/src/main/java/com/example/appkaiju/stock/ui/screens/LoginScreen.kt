@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -49,6 +50,7 @@ fun LoginScreen(
 ) {
     val estado by viewModel.estado.collectAsState()
     var mostrarClave by remember { mutableStateOf(false) }
+    var mostrarRecuperar by remember { mutableStateOf(false) }
 
 
     LaunchedEffect(estado.usuario) {
@@ -138,5 +140,27 @@ fun LoginScreen(
         TextButton(onClick = onRegistroClick) {
             Text("Crear cuenta de cliente")
         }
+
+        TextButton(onClick = { mostrarRecuperar = true }) {
+            Text("¿Olvidaste tu contraseña?")
+        }
+    }
+
+    // Recuperación: el administrador asigna una contraseña nueva desde "Usuarios (microservicio)"
+    if (mostrarRecuperar) {
+        AlertDialog(
+            onDismissRequest = { mostrarRecuperar = false },
+            title = { Text("Recuperar contraseña") },
+            text = {
+                Text(
+                    "Pídele al administrador de la tienda que restablezca tu contraseña " +
+                            "desde \"Usuarios (microservicio)\". Él te entregará una contraseña nueva " +
+                            "y después podrás cambiarla en \"Mi perfil\"."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { mostrarRecuperar = false }) { Text("Entendido") }
+            }
+        )
     }
 }

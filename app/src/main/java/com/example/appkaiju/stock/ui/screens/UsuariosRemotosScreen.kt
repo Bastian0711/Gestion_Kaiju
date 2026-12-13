@@ -33,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,17 +41,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.example.appkaiju.stock.data.model.UsuarioRemoto
 import com.example.appkaiju.stock.data.remote.RetrofitInstance
 import com.example.appkaiju.stock.ui.components.CampoFormulario
 import com.example.appkaiju.stock.viewmodel.CampoUsuario
 import com.example.appkaiju.stock.viewmodel.FormularioUsuario
+import com.example.appkaiju.stock.viewmodel.RestablecerClave
 import com.example.appkaiju.stock.viewmodel.UsuariosRemotosViewModel
 
 //CRUD de usuarios del microservicio propio (ms-usuarios). Solo para el administrador
 @Composable
 fun UsuariosRemotosScreen(viewModel: UsuariosRemotosViewModel, onBack: () -> Unit) {
     val estado by viewModel.estado.collectAsState()
+
+    // Mientras la pantalla está abierta y conectada, revisa el servidor cada 5 segundos.
+    // Se detiene sola al salir de la pantalla o al desconectarse.
+    LaunchedEffect(estado.conectado) {
+        if (!estado.conectado) return@LaunchedEffect
+        while (true) {
+            delay(5_000)
+            viewModel.recargarEnSegundoPlano()
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -114,6 +127,10 @@ fun UsuariosRemotosScreen(viewModel: UsuariosRemotosViewModel, onBack: () -> Uni
                 OutlinedButton(onClick = viewModel::cargar) { Text("Actualizar") }
                 TextButton(onClick = viewModel::desconectar) { Text("Desconectar") }
             }
+            Text(
+                "La lista se actualiza sola cada 5 segundos",
+                style = MaterialTheme.typography.bodySmall
+            )
             if (estado.cargando) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
             }
@@ -131,7 +148,8 @@ fun UsuariosRemotosScreen(viewModel: UsuariosRemotosViewModel, onBack: () -> Uni
                     TarjetaUsuario(
                         usuario = usuario,
                         onEditar = { viewModel.editar(usuario) },
-                        onDesactivar = { viewModel.desactivar(usuario) }
+                        onDesactivar = { viewModel.desactivar(usuario) },
+                        onRestablecer = { viewModel.abrirRestablecer(usuario) }
                     )
                 }
             }
@@ -148,10 +166,65 @@ fun UsuariosRemotosScreen(viewModel: UsuariosRemotosViewModel, onBack: () -> Uni
             onCancelar = viewModel::cancelarFormulario
         )
     }
+
+    estado.restablecer?.let { r ->
+        DialogoRestablecer(
+            datos = r,
+            guardando = estado.cargando,
+            onCambio = viewModel::onClaveRestablecerChange,
+            onConfirmar = viewModel::confirmarRestablecer,
+            onCancelar = viewModel::cancelarRestablecer
+        )
+    }
+}
+
+/** El admin asigna una contraseña nueva a quien la olvidó (PUT /usuarios/{id}/password). */
+@Composable
+private fun DialogoRestablecer(
+    datos: RestablecerClave,
+    guardando: Boolean,
+    onCambio: (String) -> Unit,
+    onConfirmar: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onCancelar,
+        title = { Text("Restablecer contraseña") },
+        text = {
+            Column {
+                Text(
+                    "Nueva contraseña para ${datos.usuario.correo.orEmpty()}. " +
+                            "Entrégasela al usuario; después puede cambiarla en \"Mi perfil\".",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedTextField(
+                    value = datos.clave,
+                    onValueChange = onCambio,
+                    label = { Text("Contraseña nueva") },
+                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                    isError = datos.error != null,
+                    supportingText = { datos.error?.let { Text(it) } },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirmar, enabled = !guardando) { Text("Restablecer") }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
+        }
+    )
 }
 
 @Composable
-private fun TarjetaUsuario(usuario: UsuarioRemoto, onEditar: () -> Unit, onDesactivar: () -> Unit) {
+private fun TarjetaUsuario(
+    usuario: UsuarioRemoto,
+    onEditar: () -> Unit,
+    onDesactivar: () -> Unit,
+    onRestablecer: () -> Unit
+) {
     val activo = usuario.activo ?: true
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -164,6 +237,7 @@ private fun TarjetaUsuario(usuario: UsuarioRemoto, onEditar: () -> Unit, onDesac
             )
             Row {
                 TextButton(onClick = onEditar) { Text("Editar") }
+                TextButton(onClick = onRestablecer) { Text("Clave") }
                 if (activo) {
                     TextButton(onClick = onDesactivar) { Text("Desactivar") }
                 }

@@ -37,7 +37,7 @@ class VentaRepository(
     suspend fun detalleDeVenta(id: Long): List<DetalleConProducto> = ventaDao.detalleConProducto(id)
 
     suspend fun registrarVenta(lineas: List<LineaVenta>, usuario: Usuario): ResultadoVenta {
-        if (usuario.rol != Rol.ADMIN) {
+        if (!usuario.rol.registraVentas) {
             return ResultadoVenta.Error("No tienes permisos para registrar ventas")
         }
         if (lineas.isEmpty()) {

@@ -1,5 +1,7 @@
 package com.example.appkaiju.stock.repository
 
+import com.example.appkaiju.stock.data.model.RestablecerPasswordRequest
+import com.example.appkaiju.stock.data.model.CambioPasswordRequest
 import com.example.appkaiju.stock.data.model.LoginRemotoResponse
 import com.example.appkaiju.stock.data.model.UsuarioActualizarRequest
 import com.example.appkaiju.stock.data.model.UsuarioCrearRequest
@@ -25,12 +27,12 @@ class UsuariosRemotosRepositoryTest : StringSpec({
     val admin = UsuarioRemoto(id = 1, nombre = "Admin", apellidos = "Maestros", correo = "admin@maestros.cl", rol = "admin", activo = true)
     val cliente = UsuarioRemoto(id = 4, nombre = "Ana", apellidos = "Pérez", correo = "cliente@maestros.cl", rol = "cliente", activo = true)
 
-    // Simula una respuesta de error del microservicio con su cuerpo JSON
+    /** Simula una respuesta de error del microservicio con su cuerpo JSON. */
     fun errorHttp(codigo: Int, json: String) = HttpException(
         Response.error<Any>(codigo, json.toResponseBody("application/json".toMediaType()))
     )
 
-    // Repositorio con un administrador que ya inicio sesion
+    /** Repositorio con un administrador que ya inició sesión (token "abc"). */
     suspend fun conectado(api: UsuariosApi): UsuariosRemotosRepository {
         coEvery { api.login(any()) } returns LoginRemotoResponse(accessToken = "abc", usuario = admin)
         return UsuariosRemotosRepository(api).also { it.iniciarSesion("admin@maestros.cl", "Admin123!") }
@@ -61,7 +63,7 @@ class UsuariosRemotosRepositoryTest : StringSpec({
         val repo = UsuariosRemotosRepository(api)
         runTest {
             repo.iniciarSesion("cliente@maestros.cl", "Cliente123!") shouldBe
-                    ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SOLO_ADMIN)
+                ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SOLO_ADMIN)
         }
         repo.conectado shouldBe false
     }
@@ -71,7 +73,7 @@ class UsuariosRemotosRepositoryTest : StringSpec({
         coEvery { api.login(any()) } returns LoginRemotoResponse(accessToken = null, usuario = admin)
         runTest {
             UsuariosRemotosRepository(api).iniciarSesion("a@b.cl", "x") shouldBe
-                    ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_RESPUESTA_INVALIDA)
+                ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_RESPUESTA_INVALIDA)
         }
     }
 
@@ -80,7 +82,7 @@ class UsuariosRemotosRepositoryTest : StringSpec({
         coEvery { api.login(any()) } throws errorHttp(401, """{"mensaje":"Correo o contrasena incorrectos.","detalles":[]}""")
         runTest {
             UsuariosRemotosRepository(api).iniciarSesion("admin@maestros.cl", "mala") shouldBe
-                    ResultadoRemoto.Error("Correo o contrasena incorrectos.")
+                ResultadoRemoto.Error("Correo o contrasena incorrectos.")
         }
     }
 
@@ -89,7 +91,7 @@ class UsuariosRemotosRepositoryTest : StringSpec({
         coEvery { api.login(any()) } throws IOException("timeout")
         runTest {
             UsuariosRemotosRepository(api).iniciarSesion("admin@maestros.cl", "x") shouldBe
-                    ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SIN_CONEXION)
+                ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SIN_CONEXION)
         }
     }
 
@@ -98,7 +100,7 @@ class UsuariosRemotosRepositoryTest : StringSpec({
         coEvery { api.login(any()) } throws JsonSyntaxException("formato")
         runTest {
             UsuariosRemotosRepository(api).iniciarSesion("admin@maestros.cl", "x") shouldBe
-                    ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_RESPUESTA_INVALIDA)
+                ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_RESPUESTA_INVALIDA)
         }
     }
 
@@ -106,7 +108,7 @@ class UsuariosRemotosRepositoryTest : StringSpec({
         val api = mockk<UsuariosApi>()
         runTest {
             UsuariosRemotosRepository(api).listar() shouldBe
-                    ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SIN_SESION)
+                ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SIN_SESION)
         }
         coVerify(exactly = 0) { api.listar(any()) }
     }
@@ -135,7 +137,7 @@ class UsuariosRemotosRepositoryTest : StringSpec({
         runTest {
             val repo = conectado(api)
             repo.crear(UsuarioCrearRequest("", "", "x", "y", null, "cliente")) shouldBe
-                    ResultadoRemoto.Error("Datos invalidos.\ncorreo: formato invalido\nnombre: obligatorio")
+                ResultadoRemoto.Error("Datos invalidos.\ncorreo: formato invalido\nnombre: obligatorio")
         }
     }
 
@@ -164,5 +166,95 @@ class UsuariosRemotosRepositoryTest : StringSpec({
             repo.cerrarSesion()
             repo.conectado shouldBe false
         }
+    }
+
+    "el login del inicio acepta a un cliente, pero no lo deja conectado para gestionar usuarios" {
+        val api = mockk<UsuariosApi>()
+        coEvery { api.login(any()) } returns LoginRemotoResponse(accessToken = "abc", usuario = cliente)
+        runTest {
+            val repo = UsuariosRemotosRepository(api)
+            repo.autenticarEnServidor("cliente@maestros.cl", "Clave123!") shouldBe ResultadoRemoto.Ok(cliente)
+            repo.conectado shouldBe false
+        }
+    }
+
+    "si el login del inicio es de un admin, la pantalla de usuarios queda conectada" {
+        val api = mockk<UsuariosApi>()
+        coEvery { api.login(any()) } returns LoginRemotoResponse(accessToken = "abc", usuario = admin)
+        coEvery { api.listar("Bearer abc") } returns listOf(admin)
+        runTest {
+            val repo = UsuariosRemotosRepository(api)
+            repo.autenticarEnServidor("admin@maestros.cl", "Admin123!")
+            repo.conectado shouldBe true
+            repo.listar() shouldBe ResultadoRemoto.Ok(listOf(admin))
+        }
+    }
+
+    "el login del inicio sin internet devuelve el mensaje de sin conexión" {
+        val api = mockk<UsuariosApi>()
+        coEvery { api.login(any()) } throws IOException()
+        runTest {
+            UsuariosRemotosRepository(api).autenticarEnServidor("a@b.cl", "x") shouldBe
+                ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SIN_CONEXION)
+        }
+    }
+
+    // ---- Mi perfil y contraseñas ----
+
+    "sin login no se puede editar el perfil ni cambiar la clave en el servidor" {
+        val api = mockk<UsuariosApi>()
+        runTest {
+            val repo = UsuariosRemotosRepository(api)
+            repo.actualizarMiPerfil("Ana", "Pérez") shouldBe
+                ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SIN_SESION)
+            repo.cambiarMiPassword("a", "b") shouldBe
+                ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SIN_SESION)
+        }
+    }
+
+    "un cliente edita su propio perfil con su token (PUT sin rol ni estado)" {
+        val api = mockk<UsuariosApi>()
+        val clienteConDireccion = cliente.copy(direccion = "Av. Siempre Viva 123")
+        val actualizado = clienteConDireccion.copy(nombre = "Anita")
+        coEvery { api.login(any()) } returns LoginRemotoResponse(accessToken = "xyz", usuario = clienteConDireccion)
+        coEvery {
+            api.actualizar("Bearer xyz", 4, UsuarioActualizarRequest("Anita", "Pérez", "Av. Siempre Viva 123", null, null))
+        } returns actualizado
+
+        runTest {
+            val repo = UsuariosRemotosRepository(api)
+            repo.autenticarEnServidor("cliente@maestros.cl", "Clave123!")
+            repo.actualizarMiPerfil("Anita", "Pérez") shouldBe ResultadoRemoto.Ok(actualizado)
+        }
+    }
+
+    "cambiar mi contraseña usa mi token y al cerrar sesión ya no se puede" {
+        val api = mockk<UsuariosApi>()
+        coEvery { api.login(any()) } returns LoginRemotoResponse(accessToken = "xyz", usuario = cliente)
+        coEvery { api.cambiarMiPassword("Bearer xyz", CambioPasswordRequest("Clave123!", "Nueva456!")) } just Runs
+
+        runTest {
+            val repo = UsuariosRemotosRepository(api)
+            repo.autenticarEnServidor("cliente@maestros.cl", "Clave123!")
+            repo.cambiarMiPassword("Clave123!", "Nueva456!") shouldBe ResultadoRemoto.Ok(Unit)
+
+            repo.cerrarSesion()
+            repo.cambiarMiPassword("Nueva456!", "Otra789!") shouldBe
+                ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SIN_SESION)
+        }
+        coVerify(exactly = 1) { api.cambiarMiPassword(any(), any()) }
+    }
+
+    "el admin restablece la contraseña de otra cuenta (PUT /usuarios/{id}/password)" {
+        val api = mockk<UsuariosApi>()
+        coEvery { api.restablecerPassword("Bearer abc", 4, RestablecerPasswordRequest("Nueva456!")) } just Runs
+
+        runTest {
+            conectado(api).restablecerPassword(4, "Nueva456!") shouldBe ResultadoRemoto.Ok(Unit)
+            // Sin sesión de admin no se llama al servidor
+            UsuariosRemotosRepository(api).restablecerPassword(4, "Nueva456!") shouldBe
+                ResultadoRemoto.Error(UsuariosRemotosRepository.MENSAJE_SIN_SESION)
+        }
+        coVerify(exactly = 1) { api.restablecerPassword(any(), any(), any()) }
     }
 })

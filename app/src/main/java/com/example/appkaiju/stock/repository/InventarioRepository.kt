@@ -67,7 +67,7 @@ class InventarioRepository(
         motivo: String,
         usuario: Usuario
     ): ResultadoMovimiento {
-        if (usuario.rol != Rol.ADMIN) {
+        if (!usuario.rol.registraMovimientos) {
             return ResultadoMovimiento.Error("No tienes permisos para registrar movimientos")
         }
         if (tipo == TipoMovimiento.VENTA || tipo == TipoMovimiento.ANULACION_VENTA) {

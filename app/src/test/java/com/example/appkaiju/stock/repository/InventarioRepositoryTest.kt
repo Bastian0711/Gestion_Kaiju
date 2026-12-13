@@ -91,7 +91,7 @@ class InventarioRepositoryTest : StringSpec({
 
         runTest {
             repo.registrarMovimiento(1, TipoMovimiento.ENTRADA, 5, "Compra", Datos.admin) shouldBe
-                    ResultadoMovimiento.Ok(15, EstadoStock.NORMAL)
+                ResultadoMovimiento.Ok(15, EstadoStock.NORMAL)
         }
         coVerify { productoDao.actualizarStock(1, 15) }
         movimiento.captured.stockResultante shouldBe 15
@@ -103,7 +103,7 @@ class InventarioRepositoryTest : StringSpec({
         coEvery { productoDao.buscarPorId(1) } returns Datos.producto(id = 1, stock = 5, minimo = 3)
         runTest {
             repo.registrarMovimiento(1, TipoMovimiento.SALIDA, 3, "Merma", Datos.admin) shouldBe
-                    ResultadoMovimiento.Ok(2, EstadoStock.BAJO)
+                ResultadoMovimiento.Ok(2, EstadoStock.BAJO)
         }
     }
 
@@ -111,7 +111,7 @@ class InventarioRepositoryTest : StringSpec({
         coEvery { productoDao.buscarPorId(1) } returns Datos.producto(id = 1, stock = 2)
         runTest {
             repo.registrarMovimiento(1, TipoMovimiento.SALIDA, 5, "Merma", Datos.admin) shouldBe
-                    ResultadoMovimiento.Error("Stock insuficiente: disponible 2")
+                ResultadoMovimiento.Error("Stock insuficiente: disponible 2")
         }
         coVerify(exactly = 0) { productoDao.actualizarStock(any(), any()) }
         coVerify(exactly = 0) { movimientoDao.insertar(any()) }
@@ -120,7 +120,7 @@ class InventarioRepositoryTest : StringSpec({
     "un cliente no puede registrar movimientos (RN-08)" {
         runTest {
             repo.registrarMovimiento(1, TipoMovimiento.ENTRADA, 5, "Compra", Datos.cliente) shouldBe
-                    ResultadoMovimiento.Error("No tienes permisos para registrar movimientos")
+                ResultadoMovimiento.Error("No tienes permisos para registrar movimientos")
         }
         coVerify(exactly = 0) { productoDao.buscarPorId(any()) }
     }
@@ -128,9 +128,9 @@ class InventarioRepositoryTest : StringSpec({
     "las ventas no se registran como movimiento manual" {
         runTest {
             repo.registrarMovimiento(1, TipoMovimiento.VENTA, 1, "x", Datos.admin) shouldBe
-                    ResultadoMovimiento.Error("Este movimiento se genera desde Ventas")
+                ResultadoMovimiento.Error("Este movimiento se genera desde Ventas")
             repo.registrarMovimiento(1, TipoMovimiento.ANULACION_VENTA, 1, "x", Datos.admin) shouldBe
-                    ResultadoMovimiento.Error("Este movimiento se genera desde Ventas")
+                ResultadoMovimiento.Error("Este movimiento se genera desde Ventas")
         }
     }
 
@@ -139,9 +139,20 @@ class InventarioRepositoryTest : StringSpec({
         coEvery { productoDao.buscarPorId(2) } returns Datos.producto(id = 2, activo = false)
         runTest {
             repo.registrarMovimiento(1, TipoMovimiento.ENTRADA, 1, "Compra", Datos.admin) shouldBe
-                    ResultadoMovimiento.Error("El producto no existe")
+                ResultadoMovimiento.Error("El producto no existe")
             repo.registrarMovimiento(2, TipoMovimiento.ENTRADA, 1, "Compra", Datos.admin) shouldBe
-                    ResultadoMovimiento.Error("El producto está desactivado")
+                ResultadoMovimiento.Error("El producto está desactivado")
+        }
+    }
+
+    "el contratista puede registrar movimientos y el vendedor no (roles)" {
+        coEvery { productoDao.buscarPorId(1) } returns null
+        runTest {
+            // El contratista pasa el permiso: llega a buscar el producto
+            repo.registrarMovimiento(1, TipoMovimiento.ENTRADA, 1, "Compra", Datos.contratista) shouldBe
+                ResultadoMovimiento.Error("El producto no existe")
+            repo.registrarMovimiento(1, TipoMovimiento.ENTRADA, 1, "Compra", Datos.vendedor) shouldBe
+                ResultadoMovimiento.Error("No tienes permisos para registrar movimientos")
         }
     }
 })

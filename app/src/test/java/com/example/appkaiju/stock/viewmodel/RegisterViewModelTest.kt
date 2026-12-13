@@ -95,7 +95,7 @@ class RegisterViewModelTest : StringSpec({
     "si el correo ya existe muestra el error en el campo correo" {
         val repo = mockk<UsuarioRepository>()
         coEvery { repo.registrarCliente(any(), any(), any()) } returns
-                ResultadoRegistro.Error("Ya existe una cuenta con ese correo")
+            ResultadoRegistro.Error("Ya existe una cuenta con ese correo")
         val vm = RegisterViewModel(repo)
 
         vm.llenar("Ana Pérez", "admin@kaiju.cl", "Clave123", "Clave123")

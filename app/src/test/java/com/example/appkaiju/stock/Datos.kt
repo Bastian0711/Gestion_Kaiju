@@ -21,6 +21,14 @@ object Datos {
         id = 2, nombre = "Cliente de Prueba", correo = "cliente@kaiju.cl",
         passwordHash = "hash", rol = Rol.CLIENTE
     )
+    val vendedor = Usuario(
+        id = 3, nombre = "Vale Soto", correo = "vendedor@maestros.cl",
+        passwordHash = "hash", rol = Rol.VENDEDOR, origenRemoto = true
+    )
+    val contratista = Usuario(
+        id = 4, nombre = "Leo Rojas", correo = "contratista@maestros.cl",
+        passwordHash = "hash", rol = Rol.CONTRATISTA, origenRemoto = true
+    )
 
     fun producto(
         id: Long = 1,

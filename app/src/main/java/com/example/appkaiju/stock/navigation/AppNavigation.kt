@@ -19,6 +19,7 @@ import com.example.appkaiju.stock.ui.screens.CatalogScreen
 import com.example.appkaiju.stock.ui.screens.HomeScreen
 import com.example.appkaiju.stock.ui.screens.KardexScreen
 import com.example.appkaiju.stock.ui.screens.LoginScreen
+import com.example.appkaiju.stock.ui.screens.PerfilScreen
 import com.example.appkaiju.stock.ui.screens.MovementScreen
 import com.example.appkaiju.stock.ui.screens.ProductDetailScreen
 import com.example.appkaiju.stock.ui.screens.ProductFormScreen
@@ -43,6 +44,7 @@ import com.example.appkaiju.stock.viewmodel.HomeViewModel
 import com.example.appkaiju.stock.ui.components.MonitorStockBajo
 import com.example.appkaiju.stock.viewmodel.IndicadoresViewModel
 import com.example.appkaiju.stock.viewmodel.UsuariosRemotosViewModel
+import com.example.appkaiju.stock.viewmodel.PerfilViewModel
 import com.example.appkaiju.stock.ui.screens.UsuariosRemotosScreen
 
 @Composable
@@ -78,7 +80,7 @@ fun AppNavigation(authViewModel: AuthViewModel, container: AppContainer) {
             MonitorStockBajo(
                 productos = container.productoRepository,
                 alertas = container.alertasStock,
-                activo = sesion.usuario?.rol == Rol.ADMIN
+                activo = sesion.usuario?.rol?.esPersonal == true
             )
         }
         composable(Routes.REGISTER) {
@@ -116,6 +118,7 @@ fun AppNavigation(authViewModel: AuthViewModel, container: AppContainer) {
                 onCartClick = { navController.navigate(Routes.CART) },
                 onCerrarSesion = {
                     authViewModel.cerrarSesion()
+                    container.usuariosRemotosRepository.cerrarSesion()
                     cartViewModel.limpiar()
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(navController.graph.id) { inclusive = true }
@@ -123,7 +126,22 @@ fun AppNavigation(authViewModel: AuthViewModel, container: AppContainer) {
                 },
                 indicadores = indicadores,
                 onReintentarIndicadores = indicadoresViewModel::cargar,
-                onUsuariosClick = { navController.navigate(Routes.USUARIOS_REMOTOS) }
+                onUsuariosClick = { navController.navigate(Routes.USUARIOS_REMOTOS) },
+                onPerfilClick = { navController.navigate(Routes.PERFIL) }
+            )
+        }
+        composable(Routes.PERFIL) {
+            val usuario = sesion.usuario ?: return@composable
+            val viewModel: PerfilViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer { PerfilViewModel(container.usuarioRepository, usuario) }
+                }
+            )
+            PerfilScreen(
+                viewModel = viewModel,
+                usuario = usuario,
+                onBack = { navController.popBackStack() },
+                onPerfilActualizado = authViewModel::establecerSesion
             )
         }
         composable(Routes.USUARIOS_REMOTOS) {
@@ -144,7 +162,8 @@ fun AppNavigation(authViewModel: AuthViewModel, container: AppContainer) {
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
                 onNuevoProducto = { navController.navigate(Routes.PRODUCT_FORM) },
-                onProductoClick = { id -> navController.navigate(Routes.productDetail(id)) }
+                onProductoClick = { id -> navController.navigate(Routes.productDetail(id)) },
+                puedeCrear = sesion.usuario?.rol?.gestionaProductos == true
             )
         }
         composable(Routes.PRODUCT_FORM) {
@@ -168,7 +187,7 @@ fun AppNavigation(authViewModel: AuthViewModel, container: AppContainer) {
             )
             ProductDetailScreen(
                 viewModel = viewModel,
-                esAdmin = sesion.usuario?.rol == Rol.ADMIN,
+                puedeMoverStock = sesion.usuario?.rol?.registraMovimientos == true,
                 onBack = { navController.popBackStack() },
                 onRegistrar = { tipo -> navController.navigate(Routes.movement(productoId, tipo)) },
                 onKardex = { navController.navigate(Routes.kardex(productoId)) },
@@ -258,7 +277,7 @@ fun AppNavigation(authViewModel: AuthViewModel, container: AppContainer) {
             )
             CatalogScreen(
                 viewModel = viewModel,
-                puedeComprar = sesion.usuario?.rol == Rol.CLIENTE,
+                puedeComprar = sesion.usuario?.rol?.compraEnCatalogo == true,
                 unidadesEnCarrito = carrito.cantidadTotal,
                 cantidades = carrito.items.associate { it.producto.id to it.cantidad },
                 onAgregar = cartViewModel::agregar,

@@ -29,6 +29,12 @@ data class FormularioUsuario(
     val esNuevo: Boolean get() = id == null
 }
 
+/** Diálogo "Restablecer contraseña": el admin le asigna una clave nueva a quien la olvidó. */
+data class RestablecerClave(
+    val usuario: UsuarioRemoto,
+    val clave: String = "",
+    val error: String? = null
+)
 data class UsuariosRemotosState(
     val conectado: Boolean = false,
     val correoAdmin: String = "",
@@ -36,6 +42,7 @@ data class UsuariosRemotosState(
     val cargando: Boolean = false,
     val usuarios: List<UsuarioRemoto> = emptyList(),
     val formulario: FormularioUsuario? = null,
+    val restablecer: RestablecerClave? = null,
     val error: String? = null,
     val mensaje: String? = null
 )
@@ -83,6 +90,21 @@ class UsuariosRemotosViewModel(private val repositorio: UsuariosRemotosRepositor
             _estado.update { it.copy(cargando = true, error = null) }
             when (val r = repositorio.listar()) {
                 is ResultadoRemoto.Ok -> _estado.update { it.copy(cargando = false, usuarios = r.datos) }
+                is ResultadoRemoto.Error -> mostrarError(r.mensaje)
+            }
+        }
+    }
+    /**
+     * Recarga la lista sin mostrar la barra de carga. La pantalla la llama cada 5 segundos,
+     * así un usuario creado en otro celular aparece solo. No hace nada si hay algo en curso
+     * o si el formulario está abierto (para no molestar mientras se escribe).
+     */
+    fun recargarEnSegundoPlano() {
+        val s = _estado.value
+        if (!s.conectado || s.cargando || s.formulario != null || s.restablecer != null) return
+        viewModelScope.launch {
+            when (val r = repositorio.listar()) {
+                is ResultadoRemoto.Ok -> _estado.update { it.copy(usuarios = r.datos) }
                 is ResultadoRemoto.Error -> mostrarError(r.mensaje)
             }
         }
@@ -174,6 +196,48 @@ class UsuariosRemotosViewModel(private val repositorio: UsuariosRemotosRepositor
         }
     }
 
+    // ---- Recuperación de contraseña (la hace el admin) ----
+
+    fun abrirRestablecer(usuario: UsuarioRemoto) = _estado.update {
+        it.copy(restablecer = RestablecerClave(usuario), mensaje = null, error = null)
+    }
+
+    fun onClaveRestablecerChange(valor: String) = _estado.update {
+        it.copy(restablecer = it.restablecer?.copy(clave = valor, error = null))
+    }
+
+    fun cancelarRestablecer() = _estado.update { it.copy(restablecer = null) }
+
+    fun confirmarRestablecer() {
+        val r = _estado.value.restablecer ?: return
+        val id = r.usuario.id ?: return
+        if (_estado.value.cargando) return
+        if (!REGEX_CLAVE.matches(r.clave)) {
+            _estado.update {
+                it.copy(restablecer = r.copy(error = "Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo"))
+            }
+            return
+        }
+        viewModelScope.launch {
+            _estado.update { it.copy(cargando = true, error = null) }
+            when (val resultado = repositorio.restablecerPassword(id, r.clave)) {
+                is ResultadoRemoto.Ok -> _estado.update {
+                    it.copy(
+                        cargando = false,
+                        restablecer = null,
+                        mensaje = "Contraseña restablecida para ${r.usuario.correo.orEmpty()}"
+                    )
+                }
+                is ResultadoRemoto.Error -> _estado.update {
+                    it.copy(
+                        cargando = false,
+                        restablecer = it.restablecer?.copy(error = resultado.mensaje),
+                        conectado = repositorio.conectado
+                    )
+                }
+            }
+        }
+    }
     private fun mostrarError(mensaje: String) = _estado.update {
         // Si el token venció, el repositorio cierra la sesión y se vuelve al login
         it.copy(cargando = false, error = mensaje, conectado = repositorio.conectado)
@@ -196,6 +260,6 @@ class UsuariosRemotosViewModel(private val repositorio: UsuariosRemotosRepositor
         val ROLES = listOf("admin", "vendedor", "contratista", "cliente")
         private val REGEX_CORREO = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
         // Misma regla que el microservicio (Validaciones.CLAVE_FUERTE)
-        private val REGEX_CLAVE = Regex("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,72}$")
+        val REGEX_CLAVE = Regex("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,72}$")
     }
 }

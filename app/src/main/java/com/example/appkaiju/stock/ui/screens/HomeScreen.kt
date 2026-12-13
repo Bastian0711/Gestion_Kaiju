@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.example.appkaiju.stock.model.EstadoStock
-import com.example.appkaiju.stock.model.Rol
 import com.example.appkaiju.stock.model.Usuario
 import com.example.appkaiju.stock.ui.components.TarjetaIndicadores
 import com.example.appkaiju.stock.ui.components.comoClp
@@ -57,9 +56,10 @@ fun HomeScreen(
     onCerrarSesion: () -> Unit,
     indicadores: IndicadoresUiState = IndicadoresUiState(),
     onReintentarIndicadores: () -> Unit = {},
-    onUsuariosClick: () -> Unit = {}
+    onUsuariosClick: () -> Unit = {},
+    onPerfilClick: () -> Unit = {}
 ) {
-    val esAdmin = usuario?.rol == Rol.ADMIN
+    val rol = usuario?.rol
 
     // Las tarjetas aparecen con una animacion al entrar a Inicio
     var visible by remember { mutableStateOf(false) }
@@ -74,7 +74,7 @@ fun HomeScreen(
             if (usuario != null) {
                 Text("Hola, ${usuario.nombre}", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (esAdmin) "Perfil: Administrador" else "Perfil: Cliente",
+                    "Perfil: ${usuario.rol.etiqueta}",
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -85,7 +85,8 @@ fun HomeScreen(
             TarjetaIndicadores(estado = indicadores, onReintentar = onReintentarIndicadores)
         }
 
-        if (esAdmin) {
+        // Personal de la tienda (admin, vendedor y contratista): resumen y botones según permisos
+        if (rol?.esPersonal == true) {
             item {
                 AnimatedVisibility(
                     visible = visible,
@@ -130,18 +131,25 @@ fun HomeScreen(
                 }
             }
 
-            item {
-                Button(onClick = onProductsClick, modifier = Modifier.fillMaxWidth()) { Text("Productos") }
+            // Cada botón aparece solo si el rol tiene ese permiso
+            if (rol.veProductos) {
+                item {
+                    Button(onClick = onProductsClick, modifier = Modifier.fillMaxWidth()) { Text("Productos") }
+                }
             }
-            item {
-                Button(onClick = onVentasClick, modifier = Modifier.fillMaxWidth()) { Text("Ventas") }
+            if (rol.registraVentas) {
+                item {
+                    Button(onClick = onVentasClick, modifier = Modifier.fillMaxWidth()) { Text("Ventas") }
+                }
             }
             item {
                 Button(onClick = onCatalogClick, modifier = Modifier.fillMaxWidth()) { Text("Catálogo") }
             }
-            item {
-                Button(onClick = onUsuariosClick, modifier = Modifier.fillMaxWidth()) {
-                    Text("Usuarios (microservicio)")
+            if (rol.gestionaUsuarios) {
+                item {
+                    Button(onClick = onUsuariosClick, modifier = Modifier.fillMaxWidth()) {
+                        Text("Usuarios (microservicio)")
+                    }
                 }
             }
 
@@ -191,10 +199,11 @@ fun HomeScreen(
                 }
             }
         } else {
+            // Cliente: catálogo y carrito
             item {
                 Button(onClick = onCatalogClick, modifier = Modifier.fillMaxWidth()) { Text("Catálogo") }
             }
-            if (usuario?.rol == Rol.CLIENTE) {
+            if (rol?.compraEnCatalogo == true) {
                 item {
                     Button(onClick = onCartClick, modifier = Modifier.fillMaxWidth()) { Text("Mi carrito") }
                 }
@@ -203,6 +212,9 @@ fun HomeScreen(
 
         item {
             Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onPerfilClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Mi perfil")
+            }
             OutlinedButton(onClick = onCerrarSesion, modifier = Modifier.fillMaxWidth()) {
                 Text("Cerrar sesión")
             }

@@ -84,7 +84,13 @@ fun TarjetaIndicadores(
             val fecha = estado.indicadores.firstOrNull()?.fecha
             if (fecha != null) {
                 Text(
-                    "Fuente: mindicador.cl · ${fecha.comoFechaCorta()}",
+                    "Fuente: ${estado.fuente} · ${fecha.comoFechaCorta()}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            if (estado.usaRespaldo) {
+                Text(
+                    "mindicador.cl no respondió: UF y UTM no disponibles por ahora",
                     style = MaterialTheme.typography.bodySmall
                 )
             }

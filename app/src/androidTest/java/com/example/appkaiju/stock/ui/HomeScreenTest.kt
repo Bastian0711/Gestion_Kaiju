@@ -19,6 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** Verifica que cada rol vea solo sus opciones en Inicio (RF-04). */
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
 
@@ -27,6 +28,7 @@ class HomeScreenTest {
 
     private val admin = Usuario(1, "Administrador Kaiju", "admin@kaiju.cl", "h", Rol.ADMIN)
     private val cliente = Usuario(2, "Cliente de Prueba", "cliente@kaiju.cl", "h", Rol.CLIENTE)
+    private val vendedor = Usuario(3, "Vale Soto", "vendedor@maestros.cl", "h", Rol.VENDEDOR)
 
     private fun mostrar(usuario: Usuario, onProductos: () -> Unit = {}) {
         composeRule.setContent {
@@ -65,5 +67,16 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Mi carrito").assertIsDisplayed()
         composeRule.onAllNodesWithText("Productos").assertCountEquals(0)
         composeRule.onAllNodesWithText("Ventas").assertCountEquals(0)
+    }
+
+    @Test
+    fun vendedor_veVentasPeroNoProductosNiUsuarios() {
+        mostrar(vendedor)
+
+        composeRule.onNodeWithText("Perfil: Vendedor").assertIsDisplayed()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Ventas"))
+        composeRule.onNodeWithText("Ventas").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Productos").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Usuarios (microservicio)").assertCountEquals(0)
     }
 }
