@@ -1,8 +1,8 @@
 # Kaiju Stock
 
-App Android para controlar el inventario de una tienda de productos Kaiju. Permite ver el stock de cada producto, registrar entradas, salidas, ajustes y ventas, y revisar quién hizo cada movimiento.
+App Android para controlar el inventario de una tienda de artículos Kaiju: productos, stock, movimientos (entradas, salidas, ajustes) y ventas, con distintos roles de usuario.
 
-Proyecto de DSY1105 Desarrollo de Aplicaciones Móviles, Duoc UC. Evaluación Parcial 4. Los datos son ficticios.
+Proyecto de **DSY1105 - Desarrollo de Aplicaciones Móviles** (Duoc UC), Evaluación Final Transversal. Los datos son ficticios.
 
 ## Integrantes (Grupo 6)
 
@@ -12,74 +12,128 @@ Proyecto de DSY1105 Desarrollo de Aplicaciones Móviles, Duoc UC. Evaluación Pa
 
 ## Funcionalidades
 
-- Login con validaciones y bloqueo de 60 segundos después de 5 intentos fallidos.
-- Registro de clientes.
-- Cada rol ve solo sus opciones (administrador o cliente).
-- Catálogo con buscador y carrito de compras para el cliente.
-- Productos con foto (cámara o galería).
-- Movimientos de stock: entrada, salida y ajuste.
-- Kardex de cada producto.
-- Ventas con descuento de stock, historial y detalle.
+**Usuarios**
+- Inicio de sesión (login unificado: primero consulta el microservicio y, si no hay internet, usa las cuentas guardadas en el celular).
+- Registro de clientes con validación por campo.
+- **Recuperar contraseña**: el usuario se la pide al administrador, que le asigna una nueva desde "Usuarios (microservicio)".
+- **Mi perfil**: cambiar nombre y contraseña.
+
+**4 roles con permisos distintos**
+
+| Rol | Qué puede hacer |
+|---|---|
+| Administrador | Todo: productos, movimientos, ventas y gestión de usuarios del microservicio |
+| Vendedor | Registrar ventas y ver el historial |
+| Contratista de bodega | Ver productos y registrar entradas, salidas y ajustes de stock |
+| Cliente | Catálogo y carrito |
+
+**Inventario**
+- Productos con foto (cámara o galería), búsqueda y estado de stock (Normal, Bajo, Agotado).
+- Movimientos de stock y kardex (historial por producto).
+- Ventas con varios productos, que descuentan el stock en una sola transacción.
 - Notificación cuando un producto queda con stock bajo.
-- Indicadores económicos (dólar, euro, UF y UTM) desde una API externa y precio de referencia en dólares.
-- Gestión de usuarios (listar, crear, editar y desactivar) usando nuestro microservicio.
+
+**Microservicio de usuarios**
+- CRUD de usuarios (crear, listar, editar, desactivar) y restablecer contraseñas.
+- La lista se actualiza sola cada 5 segundos, así que lo que se crea en un celular aparece en otro.
+
+**Indicadores económicos (API externa)**
+- Dólar, euro, UF y UTM del día en el inicio, y el precio de cada producto en dólares.
+- Si mindicador.cl falla, se usa una API de respaldo (open.er-api.com) para el dólar y el euro.
 
 ## Tecnologías
 
-- Kotlin + Jetpack Compose
-- MVVM (ViewModel y StateFlow)
-- Room
-- Retrofit + Gson
-- Kotest, MockK y JaCoCo para las pruebas
+- Kotlin + Jetpack Compose (Material 3)
+- MVVM (ViewModel + StateFlow)
+- Room (base de datos local)
+- Retrofit + Gson (APIs)
+- Kotest + MockK + JaCoCo (pruebas)
+- Backend: Spring Boot 3 (Java 21), PostgreSQL en AWS RDS, desplegado en AWS EC2
 
-## Endpoints
+## Estructura
 
-**API externa (mindicador.cl)**
+Paquete `com.example.appkaiju.stock`:
 
-- GET `https://mindicador.cl/api` : indicadores económicos del día
+| Carpeta | Qué tiene |
+|---|---|
+| `ui/screens`, `ui/components` | Pantallas y componentes (View) |
+| `viewmodel/` | Lógica de cada pantalla y validaciones |
+| `repository/` | Reglas de negocio y acceso a datos |
+| `model/` | Entidades, roles y reglas de stock |
+| `data/` | Room (base de datos, DAOs) y `AppContainer` |
+| `data/remote/`, `data/model/` | Retrofit: endpoints y modelos JSON |
+| `navigation/` | Rutas entre pantallas |
 
-**Microservicio de usuarios (Spring Boot)**
+## APIs y endpoints
 
-Repositorio: https://github.com/MisaelCtrlv/backendfs_dos
+**API externa**
 
-URL base: `http://3.233.70.67:8081/`
+| Método | URL | Uso |
+|---|---|---|
+| GET | `https://mindicador.cl/api` | Dólar, euro, UF y UTM |
+| GET | `https://open.er-api.com/v6/latest/USD` | Respaldo del dólar y el euro |
 
-- POST `/api/v1/auth/login` : iniciar sesión y obtener el token
-- GET `/api/v1/usuarios` : listar usuarios
-- POST `/api/v1/usuarios` : crear usuario
-- PUT `/api/v1/usuarios/{id}` : editar usuario
-- DELETE `/api/v1/usuarios/{id}` : desactivar usuario
+**Microservicio propio: ms-usuarios** (`http://18.212.243.17:8081/`) · Swagger: `http://18.212.243.17:8081/swagger-ui.html`
 
-Usuario admin del microservicio: admin@maestros.cl / Admin123!
+| Método | Endpoint | Uso en la app |
+|---|---|---|
+| POST | `/api/v1/auth/login` | Iniciar sesión (devuelve el token JWT) |
+| PUT | `/api/v1/auth/password` | Cambiar mi contraseña (Mi perfil) |
+| GET | `/api/v1/usuarios` | Listar usuarios (admin) |
+| POST | `/api/v1/usuarios` | Crear usuario (admin) |
+| PUT | `/api/v1/usuarios/{id}` | Editar usuario o mi perfil |
+| PUT | `/api/v1/usuarios/{id}/password` | Restablecer contraseña (admin) |
+| DELETE | `/api/v1/usuarios/{id}` | Desactivar usuario (admin) |
+
+Código del backend: https://github.com/MisaelCtrlv/backendfs_dos
 
 ## Cómo ejecutar
 
-1. Clonar el repositorio: `git clone https://github.com/Bastian0711/Gestion_Kaiju.git`
-2. Abrirlo en Android Studio y esperar el Gradle Sync.
-3. Conectar un celular con depuración USB o usar un emulador.
-4. Darle a Run.
+**App**
+1. Clonar el repositorio y abrirlo en Android Studio.
+2. Esperar el Gradle Sync.
+3. Conectar un celular con depuración USB (o un emulador con Android 10 o superior) y presionar **Run**.
 
-Usuarios de prueba de la app:
+**Microservicio (en la EC2)**
+```
+cd backendfs_dos
+nohup ./ejecutar.sh ms-usuarios > usuarios.log 2>&1 &
+```
+La base de datos RDS tiene que estar disponible. La IP de la EC2 cambia cada vez que se reinicia el laboratorio de AWS Academy. Si cambia, hay que actualizar `URL_USUARIOS` en `RetrofitInstance.kt` y volver a generar el APK.
 
-- Administrador: admin@kaiju.cl / Admin123
-- Cliente: cliente@kaiju.cl / Cliente123
+## Usuarios de prueba
+
+| Rol | Correo | Contraseña | Dónde está |
+|---|---|---|---|
+| Administrador | admin@kaiju.cl | Admin123 | Local (Room) |
+| Cliente | cliente@kaiju.cl | Cliente123 | Local (Room) |
+| Administrador | admin@maestros.cl | Admin.Ferre26x | Microservicio |
+| Vendedor | vendedor@maestros.cl | Vende.Ferre26x | Microservicio |
+| Contratista | contratista@maestros.cl | Contra.Ferre26x | Microservicio |
+| Cliente | cliente@maestros.cl | Cliente.Ferre26x | Microservicio |
 
 ## Pruebas
 
-Hicimos 138 pruebas unitarias con Kotest y MockK (modelos, repositorios y ViewModels) y 6 pruebas de interfaz con Compose. La cobertura del código lógico es de 96%.
+- **178 pruebas unitarias** (Kotest + MockK), todas pasan.
+- **Cobertura con JaCoCo: 96 %** de instrucciones y 84 % de ramas.
+- **7 pruebas de interfaz** (Compose UI Test) en el celular.
 
-- Pruebas unitarias: `gradlew testDebugUnitTest`
-- Cobertura: `gradlew jacocoTestReport`
-- Pruebas de interfaz: `gradlew connectedDebugAndroidTest`
+```
+.\gradlew testDebugUnitTest
+.\gradlew jacocoTestReport
+.\gradlew connectedDebugAndroidTest
+```
+
+Reporte de cobertura: `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
+Capturas en `docs/capturas/`.
 
 ## APK firmado
 
-El APK firmado está en la carpeta `apk/` y la llave en `keystore/kaiju-release.jks`. La firma está configurada en `app/build.gradle.kts`. Las contraseñas van en `keystore.properties`, que no subimos al repositorio (hay un archivo `.example` de guía).
-
-Para generarlo: `gradlew assembleRelease`
-
+- APK: `apk/KaijuStock-v2.0-release.apk`
+- Llave: `keystore/kaiju-release.jks` (alias `kaiju`)
+- Las contraseñas van en `keystore.properties`, que **no se sube a GitHub** (hay una plantilla: `keystore.properties.example`).
+- `build.gradle.kts` lee ese archivo en `signingConfigs` y firma la versión release.
 
 ## Links
 
 - ERS: https://drive.google.com/drive/folders/1A5b_aJWwqVYcsd6SF70FAP3Yk5CCPovK?usp=sharing
-- Capturas de pantallas: https://drive.google.com/drive/folders/1GMdDMR1vfAxa4ll47boaWCyF7OkTlf3i?usp=sharing
