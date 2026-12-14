@@ -129,7 +129,7 @@ Capturas en `docs/capturas/`.
 
 ## APK firmado
 
-- APK: `apk/KaijuStock-v2.0-release.apk`
+- APK: `apk/Kaiju-Stock-V-E.apk`
 - Llave: `keystore/kaiju-release.jks` (alias `kaiju`)
 - Las contraseñas van en `keystore.properties`, que **no se sube a GitHub** (hay una plantilla: `keystore.properties.example`).
 - `build.gradle.kts` lee ese archivo en `signingConfigs` y firma la versión release.
